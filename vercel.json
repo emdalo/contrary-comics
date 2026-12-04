@@ -1,6 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/draaiboek.html", "destination": "/draaiboek.html" },
-    { "source": "/strip-tees.html", "destination": "/strip-tees.html" }
-  ]
-}
