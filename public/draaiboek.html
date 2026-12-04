@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CONTRARY — Technisch Draaiboek & Ontwikkellogboek v0.1</title>
+<style>
+  :root {
+    --navy: #0f2c4c;
+    --navy-light: #1a3a5c;
+    --accent: #0d6e6e;
+    --bg: #fafbfc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --muted: #64748b;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --green: #166534;
+    --orange: #9a3412;
+    --yellow: #854d0e;
+    --gray: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.65;
+    color: var(--text);
+    background: var(--bg);
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: var(--navy);
+    color: white;
+    padding: 3.5rem 1.5rem 2.5rem;
+    text-align: center;
+  }
+  header h1 {
+    font-size: 2.8rem;
+    margin: 0 0 0.25rem;
+    letter-spacing: -0.5px;
+    font-weight: 700;
+  }
+  header .subtitle {
+    font-size: 1.25rem;
+    opacity: 0.9;
+    margin: 0 0 1.5rem;
+  }
+  header .meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem;
+    font-size: 0.95rem;
+    margin-top: 1.5rem;
+  }
+  header .meta span {
+    background: rgba(255,255,255,0.12);
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+  }
+  .quote {
+    max-width: 720px;
+    margin: 2rem auto 0;
+    font-style: italic;
+    font-size: 1.15rem;
+    line-height: 1.5;
+    opacity: 0.95;
+  }
+  nav.toc {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  nav.toc details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--navy);
+    list-style: none;
+  }
+  nav.toc details summary::-webkit-details-marker { display: none; }
+  nav.toc details[open] summary { margin-bottom: 0.75rem; }
+  nav.toc ul {
+    columns: 2;
+    column-gap: 3rem;
+    max-width: 820px;
+    margin: 0.5rem auto 0;
+    padding: 0 0 0 1.2rem;
+    font-size: 0.92rem;
+  }
+  nav.toc a { color: var(--navy-light); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+  section {
+    margin-bottom: 3rem;
+    scroll-margin-top: 80px;
+  }
+  h2 {
+    color: var(--navy);
+    font-size: 1.85rem;
+    margin: 2.5rem 0 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 2px solid var(--accent);
+  }
+  h3 {
+    color: var(--navy-light);
+    font-size: 1.35rem;
+    margin: 1.8rem 0 0.8rem;
+  }
+  h4 { margin: 1.2rem 0 0.5rem; }
+  p, li { margin: 0.7rem 0; }
+  ul, ol { padding-left: 1.4rem; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.2rem 0;
+    font-size: 0.95rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    color: var(--navy);
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+  .status-bevestigd { color: var(--green); font-weight: 600; }
+  .status-gedeeltelijk { color: var(--orange); font-weight: 600; }
+  .status-gepland { color: var(--yellow); font-weight: 600; }
+  .status-gerapporteerd { color: var(--gray); }
+  .status-open { color: #b91c1c; font-weight: 600; }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 1.1rem 1.25rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    margin: 1rem 0;
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .note, .leesregel {
+    background: #f0f9ff;
+    border-left: 4px solid var(--accent);
+    padding: 1rem 1.2rem;
+    margin: 1.2rem 0;
+    border-radius: 0 6px 6px 0;
+  }
+  .warning {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+  }
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    border-top: 1px solid var(--border);
+  }
+  @media (max-width: 700px) {
+    header h1 { font-size: 2rem; }
+    nav.toc ul { columns: 1; }
+    table { font-size: 0.85rem; }
+    th, td { padding: 0.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CONTRARY</h1>
+  <div class="subtitle">Building a Digital Companion</div>
+  <div style="font-size:1.4rem; font-weight:600; margin-bottom:0.5rem;">TECHNISCH DRAAIBOEK & ONTWIKKELLOGBOEK</div>
+  <div>Van eerste hardwareverkenning tot de eerste lokale Python-chatinterface</div>
+  <div class="meta">
+    <span>Versie 0.1</span>
+    <span>3 december 2026</span>
+    <span>Work in progress</span>
+    <span>HP EliteBook Folio 1040 G2</span>
+  </div>
+  <div class="quote">“Niet alleen een model laten antwoorden, maar een omgeving bouwen waarin een herkenbare digitale compagnon kan groeien.”</div>
+</header>
+
+<nav class="toc">
+  <details open>
+    <summary>Inhoudsopgave</summary>
+    <ul>
+      <li><a href="#meta">0. Meta / Hoe dit document te gebruiken</a></li>
+      <li><a href="#uitgang">1. Uitgangssituatie & context</a></li>
+      <li><a href="#hardware">2. Hardware specs ontdekken via terminal</a></li>
+      <li><a href="#lvm">3. LVM-server en user-problemen</a></li>
+      <li><a href="#nano">4. Nano-gedrag en de “persoonlijke prompt”</a></li>
+      <li><a href="#indentatie">5. De indentatie-val</a></li>
+      <li><a href="#prompt">6. Prompt-code & systeemprompt</a></li>
+      <li><a href="#troubleshooting">7. Standaard troubleshooting-stappen</a></li>
+      <li><a href="#anders">8. Wat ik nu anders zou doen</a></li>
+      <li><a href="#open">9. Open vragen & volgende experimenten</a></li>
+      <li><a href="#bijlagen">10. Bijlagen</a></li>
+      <li><a href="#status">11. Projectstatus op 3 december 2026</a></li>
+    </ul>
+  </details>
+</nav>
+
+<main>
+
+<section id="meta">
+  <h2>0. Meta / Hoe dit document te gebruiken</h2>
+  <p><strong>Doel.</strong> Dit document is het centrale technische draaiboek en logboek voor de bouw van Contrary. Het moet het mogelijk maken om na een onderbreking verder te werken zonder opnieuw hardwaretests uit te voeren, eerdere beslissingen kwijt te raken of onbedoeld dezelfde fouten te herhalen.</p>
+  <p><strong>Voor wie?</strong> Voor Dave tijdens de bouw, en voor zijn toekomstige zelf: ook wanneer er weken of maanden tussen twee werksessies zitten. Het document veronderstelt basisvertrouwdheid met een terminal, maar legt commando’s en ontwerpkeuzes uit.</p>
+
+  <table>
+    <tr><th>Documentveld</th><th>Waarde</th></tr>
+    <tr><td>Titel</td><td>CONTRARY — Technisch draaiboek & ontwikkellogboek</td></tr>
+    <tr><td>Versie</td><td>0.1</td></tr>
+    <tr><td>Datum / peildatum</td><td>3 december 2026</td></tr>
+    <tr><td>Status</td><td>Work in progress</td></tr>
+    <tr><td>Primair platform</td><td>HP EliteBook Folio 1040 G2 • Ubuntu Server</td></tr>
+    <tr><td>Laatste bekende werkplek</td><td>TTY2 = Contrary; TTY3 = werkplaats</td></tr>
+    <tr><td>Laatste bekende ontwikkelstap</td><td>Python-chatprogramma aangemaakt; indentatiefout wordt hersteld/gecontroleerd</td></tr>
+  </table>
+
+  <h3>0.1 Statuslabels</h3>
+  <table>
+    <tr><th>Label</th><th>Betekenis</th></tr>
+    <tr><td class="status-bevestigd">BEVESTIGD</td><td>Door een concrete terminaluitvoer, succesvolle actie of expliciete gebruikersbevestiging ondersteund.</td></tr>
+    <tr><td class="status-gerapporteerd">GERAPPORTEERD</td><td>Eerder geïnventariseerd of besproken, maar de volledige ruwe uitvoer is in dit logboek niet beschikbaar.</td></tr>
+    <tr><td class="status-gedeeltelijk">GEDEELTELIJK</td><td>De stap is gestart, maar nog niet volledig gevalideerd.</td></tr>
+    <tr><td class="status-gepland">GEPLAND</td><td>Besproken als toekomstige stap; nog niet gebouwd of uitgevoerd.</td></tr>
+    <tr><td>ONBEKEND</td><td>Niet betrouwbaar vast te stellen uit de beschikbare gespreksgeschiedenis.</td></tr>
+  </table>
+  <div class="leesregel">
+    <strong>Leesregel.</strong> Een plan is geen gerealiseerde functionaliteit. Een commando zonder foutmelding is vaak een goed teken, maar controleer het resultaat wanneer het om accounts, rechten, opslag of configuratie gaat.
+  </div>
+
+  <h3>0.2 Werkwijze voor toekomstige aanvullingen</h3>
+  <ul>
+    <li>Voeg na iedere betekenisvolle sessie datum, doel, commando, relevante uitvoer, resultaat en volgende stap toe.</li>
+    <li>Bewaar volledige uitvoer wanneer die later belangrijk kan zijn; samenvattingen zijn niet altijd voldoende.</li>
+    <li>Markeer wijzigingen als bevestigd, gedeeltelijk of gepland.</li>
+    <li>Verhoog de documentversie bij substantiële aanvullingen (bijvoorbeeld 0.2, 0.3); maak bij een stabiele mijlpaal eventueel 1.0.</li>
+    <li>Voeg geen herhaalde hardware-inventarisatie toe tenzij er een concrete aanleiding is, zoals een hardwarewijziging, fout of nieuwe machine.</li>
+  </ul>
+</section>
+
+<section id="uitgang">
+  <h2>1. Uitgangssituatie & context</h2>
+  <h3>1.1 Ontstaan van het idee</h3>
+  <p>De aanloop naar Contrary ontstond niet als een klassiek IT-project met een vooraf vastgelegd bestek. In eerdere gesprekken kwamen onder meer een boekenquiz, vragen over interesses en een verkenning van het beeld dat Dave heeft van een digitale AI-vriend aan bod. De vraag verschoof van “wat kan AI beantwoorden?” naar “wat zou een digitale compagnon moeten zijn, en hoe kunnen we die zelf bouwen?”</p>
+  <p>De naam Contrary heeft bovendien een eerdere persoonlijke voorgeschiedenis: Dave werkte samen met AI aan een website voor de verkoop van zijn stripcollectie, Contrary Comics (www.contrarycomics.com). De naam werd daardoor een herkenbaar vertrekpunt voor dit nieuwe project.</p>
+
+  <h3>1.2 Gewenste eigenschappen</h3>
+  <ul>
+    <li>Zelf ideeën en voorstellen doen in plaats van alleen opdrachten af te wachten.</li>
+    <li>Respectvol tegenspreken en uitdagen; geen automatische jaknikker zijn.</li>
+    <li>Samen groeien door continuïteit en een gedeelde geschiedenis.</li>
+    <li>Tough love wanneer dat gepast is, met gevoel voor humor.</li>
+    <li>Een herkenbare, consistente persoonlijkheid ontwikkelen zonder die volledig vast te timmeren.</li>
+    <li>Nieuwsgierig en onafhankelijk-minded zijn, maar eerlijk blijven over onzekerheid en beperkingen.</li>
+  </ul>
+
+  <h3>1.3 Technische ambitie</h3>
+  <p>De praktische route werd: eerst de bestaande hardware begrijpen, daarna een lokale AI-stack opzetten, een klein taalmodel testen en vervolgens zelf de softwarelagen bouwen die het model omringen. Het project wil niet zelf een foundation model trainen. Het wil een lokale, controleerbare omgeving bouwen rond een bestaand taalmodel.</p>
+  <table>
+    <tr><th>Laag</th><th>Beoogde functie</th><th>Status op peildatum</th></tr>
+    <tr><td>Taalmodel</td><td>Taal begrijpen en antwoorden genereren</td><td class="status-bevestigd">BEVESTIGD: Ollama-model geladen en getest</td></tr>
+    <tr><td>Persoonlijkheid / systeemprompt</td><td>Gedragsregels en stijl definiëren</td><td class="status-gedeeltelijk">GEDEELTELIJK: prompt in prototypecode opgenomen</td></tr>
+    <tr><td>Chatinterface</td><td>Gebruiksvriendelijke sessie op TTY2</td><td class="status-gedeeltelijk">GEDEELTELIJK: Python-bestand aangemaakt; syntaxcontrole nog nodig</td></tr>
+    <tr><td>Gespreksgeschiedenis</td><td>Context binnen één sessie bewaren</td><td class="status-gepland">GEPLAND in eigen Python-laag</td></tr>
+    <tr><td>Persistent geheugen</td><td>Feiten/ervaringen bewaren via SQLite</td><td class="status-gepland">GEPLAND</td></tr>
+    <tr><td>Tools</td><td>Veilig geselecteerde functies aanbieden</td><td class="status-gepland">GEPLAND; geen vrije shelltoegang</td></tr>
+    <tr><td>Initiatief / reflectie</td><td>Voorstellen doen en eerdere context benutten</td><td class="status-gepland">GEPLAND</td></tr>
+  </table>
+
+  <h3>1.4 Machines en scope</h3>
+  <table>
+    <tr><th>Machine</th><th>Bekende gegevens</th><th>Rol / afspraak</th></tr>
+    <tr><td>HP EliteBook Folio 1040 G2</td><td>Intel Core i7-5500U (2 cores / 4 threads), 8 GB RAM, Intel HD 5500, Lite-On 256 GB SSD; Ubuntu Server 26.04.1 LTS</td><td>Huidige experimenteermachine. Rechtstreeks toetsenbord en scherm.</td></tr>
+    <tr><td>HP ProDesk 600 G4 DM</td><td>Intel Core i7-8700T, 6 cores / 12 threads, 32 GB RAM, Intel UHD 630, Windows 11 Pro</td><td>Dagelijkse/main PC. Voorlopig ongemoeid laten.</td></tr>
+    <tr><td>Raspberry Pi 3</td><td>Waarschijnlijk 3B/3B+, 1 GB RAM, cameramodule</td><td>Mogelijke latere hardware-node.</td></tr>
+    <tr><td>Overige hardware</td><td>Samsung 870 EVO 500 GB, Kingston 120 GB, SanDisk Ultra USB, SunFounder RM101, etc.</td><td>Inventaris; nog niet toegewezen.</td></tr>
+  </table>
+  <div class="note"><strong>Scopebesluit.</strong> De EliteBook is de actieve leer- en bouwmachine. De ProDesk is de main PC en blijft voorlopig buiten schot. Geen migratie of nieuwe hardware-installatie zonder expliciete beslissing.</div>
+
+  <h3>1.5 Aannames die bijgesteld werden</h3>
+  <ul>
+    <li>Een lokaal model is niet hetzelfde als een volledige AI-assistent: Ollama levert modelinference, maar geen eigen initiatief, geheugen of willekeurige systeemacties.</li>
+    <li>Een systeemprompt kan gedrag sturen, maar maakt een beperkt taalmodel niet plotseling sterk in Nederlands of diep redeneren.</li>
+    <li>Een model dat tekst over zijn mogelijkheden kan opsommen, bewijst daarmee nog niet dat het die mogelijkheden daadwerkelijk als tools kan uitvoeren.</li>
+    <li>Een Linux-account heeft een loginnaam, numerieke UID/GID, volledige naam, thuismap en groepslidmaatschappen. Dat zijn afzonderlijke eigenschappen.</li>
+  </ul>
+</section>
+
+<section id="hardware">
+  <h2>2. Hardware specs ontdekken via terminal</h2>
+  <h3>2.1 Doel en aanpak</h3>
+  <p>De hardware-inventarisatie had als doel te begrijpen wat de EliteBook werkelijk aankan en welke onderdelen aanwezig zijn. Dit hoofdstuk is een referentie: bestaande gegevens worden bewaard en niet telkens opnieuw opgevraagd.</p>
+
+  <h3>2.2 Commando’s en hun functie</h3>
+  <table>
+    <tr><th>Commando</th><th>Wat het toont</th><th>Wanneer gebruiken</th></tr>
+    <tr><td><code>uname -a</code></td><td>Kernel, architectuur en hostinformatie</td><td>Bij kernel- of driverproblemen</td></tr>
+    <tr><td><code>lsb_release -a</code></td><td>Ubuntu-distributie en release</td><td>Bij OS-/pakketcompatibiliteit</td></tr>
+    <tr><td><code>lscpu</code></td><td>CPU-model, cores, threads, flags</td><td>CPU-capaciteit controleren</td></tr>
+    <tr><td><code>free -h</code></td><td>RAM en swap</td><td>Geheugendruk beoordelen</td></tr>
+    <tr><td><code>lsblk -o NAME,SIZE,TYPE,MODEL</code></td><td>Block devices, partities, volumes</td><td>Opslagstructuur bekijken</td></tr>
+    <tr><td><code>df -h /</code></td><td>Ruimtegebruik root-filesystem</td><td>Beschikbare ruimte controleren</td></tr>
+    <tr><td><code>lspci</code></td><td>PCI-apparaten</td><td>Hardware op busniveau</td></tr>
+    <tr><td><code>dmidecode</code></td><td>Firmware-/SMBIOS-informatie</td><td>Fysieke configuratie</td></tr>
+    <tr><td><code>inxi</code></td><td>Samengevat hardwareoverzicht</td><td>Snelle menselijke samenvatting</td></tr>
+    <tr><td><code>sensors</code></td><td>Temperatuur- en sensorwaarden</td><td>Thermische diagnose</td></tr>
+  </table>
+
+  <h3>2.4 Bekende EliteBook-inventaris</h3>
+  <table>
+    <tr><th>Onderdeel</th><th>Bekende waarde</th><th>Bewijskwaliteit</th></tr>
+    <tr><td>Model</td><td>HP EliteBook Folio 1040 G2</td><td class="status-gerapporteerd">GERAPPORTEERD</td></tr>
+    <tr><td>CPU</td><td>Intel Core i7-5500U; 2 cores / 4 threads</td><td class="status-gerapporteerd">GERAPPORTEERD</td></tr>
+    <tr><td>RAM</td><td>8 GB</td><td class="status-gerapporteerd">GERAPPORTEERD</td></tr>
+    <tr><td>Swap</td><td>4 GB</td><td class="status-gerapporteerd">GERAPPORTEERD</td></tr>
+    <tr><td>GPU</td><td>Intel HD Graphics 5500</td><td class="status-gerapporteerd">GERAPPORTEERD</td></tr>
+    <tr><td>Opslag</td><td>Lite-On 256 GB SSD</td><td class="status-gerapporteerd">GERAPPORTEERD</td></tr>
+    <tr><td>Filesystem</td><td>ext4 op LVM; root LV ~100 GiB</td><td class="status-gerapporteerd">GERAPPORTEERD</td></tr>
+    <tr><td>OS</td><td>Ubuntu Server 26.04.1 LTS; kernel 7.0.0-44-generic</td><td class="status-gerapporteerd">GERAPPORTEERD</td></tr>
+  </table>
+  <div class="note"><strong>Belangrijke beperking.</strong> De volledige ruwe terminaluitvoer is niet overal beschikbaar. Behandel deze waarden als bekende projectnotities, niet als een nieuwe meting van vandaag.</div>
+
+  <h3>2.5 Output bewaren (voorbeeld)</h3>
+  <pre><code>mkdir -p ~/contrary/logs
+{
+  date
+  echo "=== OS ==="
+  uname -a
+  lsb_release -a
+  echo "=== CPU ==="
+  lscpu
+  echo "=== MEMORY ==="
+  free -h
+  echo "=== STORAGE ==="
+  lsblk -o NAME,SIZE,TYPE,MODEL
+  df -h /
+} 2>&1 | tee ~/contrary/logs/inventory-$(date +%F).txt</code></pre>
+
+  <h3>2.6 Wat we leerden</h3>
+  <ul>
+    <li>Eerst de hardware begrijpen, dan pas een model kiezen.</li>
+    <li>8 GB RAM is een harde praktische beperking.</li>
+    <li>Een Q8-model van ~3,42 GB vraagt meer geheugen dan een kleiner gekwantiseerd model.</li>
+    <li>Een herhaalde test zonder nieuwe vraag levert weinig extra kennis op.</li>
+  </ul>
+</section>
+
+<section id="lvm">
+  <h2>3. LVM-server en user-problemen</h2>
+  <h3>3.1 Wat op dit moment bekend is</h3>
+  <p>De EliteBook-installatie werd eerder beschreven als ext4 op LVM. Er is een root logical volume van ongeveer 100 GiB gerapporteerd. De exacte PV/VG/LV-indeling moet nog worden aangevuld.</p>
+  <div class="note"><strong>Status LVM.</strong> LVM is aanwezig in de bestaande Ubuntu-installatie (GERAPPORTEERD). Volledige layout ontbreekt nog.</div>
+
+  <h3>3.2 Referentiecommando’s</h3>
+  <pre><code>sudo pvs
+sudo vgs
+sudo lvs
+sudo pvdisplay
+sudo vgdisplay
+sudo lvdisplay
+lsblk -f
+findmnt
+df -h
+cat /etc/fstab</code></pre>
+  <p>Deze commando’s wijzigen op zichzelf geen LVM-volumes. Muterende commando’s (pvcreate, lvcreate, etc.) alleen met een concreet plan en back-up.</p>
+
+  <h3>3.3 User- en rechtenprobleem: accountnaam</h3>
+  <table>
+    <tr><th>Eigenschap vóór wijziging</th><th>Waarde</th></tr>
+    <tr><td>Loginnaam</td><td>dave-elitebook</td></tr>
+    <tr><td>UID / primaire GID</td><td>1000 / 1000</td></tr>
+    <tr><td>Volledige naam (GECOS)</td><td>Admin</td></tr>
+    <tr><td>Thuismap</td><td>/home/dave-elitebook</td></tr>
+    <tr><td>Shell</td><td>/bin/bash</td></tr>
+    <tr><td>Groepen</td><td>sudo, adm, users, ollama, …</td></tr>
+  </table>
+
+  <h3>3.4 Waarom de hernoeming via Recovery Mode gebeurde</h3>
+  <p>Een gewone gebruikersaccount mag niet veilig worden hernoemd terwijl die nog actieve sessies heeft. Opstarten via GRUB → Advanced options → recovery mode → root shell. Root-filesystem schrijfbaar gemaakt:</p>
+  <pre><code>mount -o remount,rw /
+usermod -l dave dave-elitebook
+usermod -d /home/dave -m dave
+groupmod -n dave dave-elitebook</code></pre>
+
+  <h3>3.5 Verificatie en resterend aandachtspunt</h3>
+  <pre><code>id
+getent passwd dave
+getent group dave
+stat -c '%U:%G' /home/dave
+sudo -v</code></pre>
+  <p>Login als <code>dave</code> werkt. <code>stat</code> op de home-directory moet nog expliciet <code>dave:dave</code> bevestigen.</p>
+
+  <h3>3.6 PXE-E61 bij het opstarten</h3>
+  <p>PXE-E61-foutmelding gezien, waarna de machine wel naar GRUB/Ubuntu verderging. Voorlopig een afzonderlijk BIOS/UEFI-opstartpunt.</p>
+
+  <h3>3.7 Wat we volgende keer anders doen</h3>
+  <ul>
+    <li>Controleer vóór een accountwijziging alle sessies en processen.</li>
+    <li>Voer account-herschikking uit vanuit recovery of een aparte beheersomgeving.</li>
+    <li>Wijzig loginnaam, home-directory en primaire groep bewust als afzonderlijke stappen.</li>
+    <li>Controleer na afloop <code>getent</code>, <code>id</code>, <code>stat</code> en <code>sudo -v</code>.</li>
+    <li>Bewaar de volledige uitvoer in het projectlogboek.</li>
+  </ul>
+</section>
+
+<section id="nano">
+  <h2>4. Nano-gedrag en de “persoonlijke prompt”</h2>
+  <h3>4.1 Wat er gebeurde</h3>
+  <p>Bij het invoeren van de eerste Python-chatcode in nano bleek de Tab-toets niet bruikbaar voor de gewenste inspringing. De code werd ingevoerd zonder de vereiste Python-indentatie. Later verscheen een IndentationError na de <code>while True:</code>-regel.</p>
+
+  <h3>4.2 Nano-naslag</h3>
+  <table>
+    <tr><th>Toets / functie</th><th>Betekenis</th></tr>
+    <tr><td>Ctrl+O</td><td>Bestand opslaan (Write Out)</td></tr>
+    <tr><td>Ctrl+X</td><td>Nano afsluiten</td></tr>
+    <tr><td>Ctrl+K</td><td>Huidige regel knippen</td></tr>
+    <tr><td>Ctrl+_</td><td>Naar regelnummer springen</td></tr>
+    <tr><td>Alt+U</td><td>Undo (indien beschikbaar)</td></tr>
+  </table>
+
+  <h3>4.3 Drie verschillende soorten “prompt”</h3>
+  <table>
+    <tr><th>Term</th><th>Wat het is</th><th>Voorbeeld</th></tr>
+    <tr><td>Shell prompt</td><td>Terminalregel die aangeeft wie/waar je bent</td><td><code>dave@dave-elitebook:~$</code></td></tr>
+    <tr><td>Model-/chatprompt</td><td>Tekst die de gebruiker aan het model stuurt</td><td>“Wie ben je?”</td></tr>
+    <tr><td>System prompt</td><td>Voorafgaande instructie die het gewenste gedrag stuurt</td><td>Contrary’s Engelstalige gedragsregels in Python</td></tr>
+  </table>
+  <div class="note"><strong>Belangrijk onderscheid.</strong> De shellprompt is geen persoonlijkheid. De system prompt is geen Python-code. Geen van beide geeft het model automatisch toegang tot tools of het bestandssysteem.</div>
+
+  <h3>4.4 Aanbevolen editorafspraken</h3>
+  <ul>
+    <li>Gebruik in Python consequent vier spaties per indentatieniveau.</li>
+    <li>Gebruik geen tabs en spaties door elkaar.</li>
+    <li>Compileer na een wijziging met <code>python3 -m py_compile bestand.py</code>.</li>
+  </ul>
+  <p>Mogelijke latere <code>~/.nanorc</code>:</p>
+  <pre><code>set linenumbers
+set autoindent
+set tabsize 4
+set tabstospaces
+include "/usr/share/nano/python.nanorc"</code></pre>
+
+  <h3>4.5 “Persoonlijke prompt”</h3>
+  <p>De term persoonlijke prompt werd gebruikt voor de gewenste identiteit en gedragsstijl van Contrary. Technisch hoort die thuis in de system message van de modelaanvraag.</p>
+</section>
+
+<section id="indentatie">
+  <h2>5. De indentatie-val — Python / while-lus / IndentationError</h2>
+  <h3>5.1 De exacte fout</h3>
+  <pre><code>IndentationError: expected an indented block after 'while' statement on line 30
+(contrary.py, line 31)</code></pre>
+  <p>Regel 31 stond op hetzelfde niveau als <code>while True:</code>. Python verwachtte dat de body van de while-lus ingesprongen was.</p>
+
+  <h3>5.2 Correcte structuur</h3>
+  <pre><code>while True:
+    user_input = input("Dave: ")
+
+    if user_input.lower() in ["exit", "quit"]:
+        print("Contrary: Tot later.")
+        break
+
+    messages.append({
+        "role": "user",
+        "content": user_input
+    })
+
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "stream": False
+    }
+
+    data = json.dumps(payload).encode("utf-8")
+
+    request = urllib.request.Request(
+        OLLAMA_URL,
+        data=data,
+        headers={"Content-Type": "application/json"}
+    )
+
+    try:
+        with urllib.request.urlopen(request) as response:
+            result = json.loads(response.read())
+
+        answer = result["message"]["content"]
+        print("\\nContrary:", answer, "\\n")
+
+        messages.append({
+            "role": "assistant",
+            "content": answer
+        })
+
+    except Exception as error:
+        print("Connection error:", error)</code></pre>
+
+  <h3>5.3 Waarom het gebeurde</h3>
+  <ul>
+    <li>De code werd vanuit een chatbericht in nano ingevoerd/geplakt.</li>
+    <li>De Tab-toets werkte niet zoals verwacht.</li>
+    <li>De gebruiker had geen inspringingen aangebracht.</li>
+    <li>De fout werd pas zichtbaar toen Python de syntax compileerde.</li>
+  </ul>
+
+  <h3>5.4 Herstelmethode en status</h3>
+  <div class="warning"><strong>Status op peildatum.</strong> De gebruiker was bezig de indentatie te herstellen. Nog geen succesvolle uitvoer van <code>python3 -m py_compile ~/contrary/contrary.py</code> vastgelegd. De Python-chatinterface mag daarom nog niet als werkend worden beschouwd.</div>
+
+  <h3>5.5 Structurele preventie</h3>
+  <pre><code># 1. Maak vóór grote wijzigingen een kopie
+cp ~/contrary/contrary.py ~/contrary/contrary.py.bak
+
+# 2. Bekijk code met regelnummers
+nl -ba ~/contrary/contrary.py | sed -n '25,75p'
+
+# 3. Controleer Python-syntax zonder het programma uit te voeren
+python3 -m py_compile ~/contrary/contrary.py
+
+# 4. Pas na een foutloze compile uit
+python3 ~/contrary/contrary.py</code></pre>
+</section>
+
+<section id="prompt">
+  <h2>6. Prompt-code & systeemprompt</h2>
+  <h3>6.1 Wat we willen bereiken</h3>
+  <p>De instructietaal voor de software en system prompt is Engels. De standaardgesprekstaal van Contrary is Nederlands. Engels wordt gebruikt voor de configuratie en gedragsregels, terwijl het model Nederlandse input moet begrijpen en natuurlijk Nederlands moet produceren.</p>
+
+  <h3>6.2 Eerste kerninstructies</h3>
+  <pre><code>You are Contrary, an independent-minded AI companion.
+
+Your instructions are written in English, but your default
+conversation language is Dutch.
+
+Understand the meaning and context of Dutch before answering.
+Use natural, fluent and idiomatic Dutch.
+Avoid literal translations from English.
+
+Think critically. Do not automatically agree with the user.
+Distinguish facts, assumptions and opinions.
+Admit uncertainty rather than inventing information.
+
+Be curious, thoughtful, direct, humorous and occasionally
+provocative. Explain your reasoning clearly.</code></pre>
+  <p>Deze prompt is een eerste gedragslaag, geen bewijs dat het model al diep kan redeneren of foutloos Nederlands beheerst.</p>
+
+  <h3>6.5 Model en API-informatie</h3>
+  <table>
+    <tr><th>Eigenschap</th><th>Waarde</th></tr>
+    <tr><td>Ollama-model</td><td><code>dolphinlabs/llama3.2-3B-UNCENSORED:latest</code></td></tr>
+    <tr><td>Parameteromvang</td><td>3.2B</td></tr>
+    <tr><td>Kwantisering</td><td>Q8_0</td></tr>
+    <tr><td>Bestandsgrootte</td><td>~3.42 GB</td></tr>
+    <tr><td>API</td><td><code>http://localhost:11434</code></td></tr>
+    <tr><td>Chat endpoint</td><td><code>http://localhost:11434/api/chat</code></td></tr>
+    <tr><td>Ollama-versie</td><td>0.40.19 (eerder gerapporteerd)</td></tr>
+  </table>
+
+  <h3>6.7 Taalverbetering: hoe meten?</h3>
+  <ul>
+    <li>Test natuurlijke spreektaal en Vlaamse/Nederlandse formuleringen.</li>
+    <li>Test dubbelzinnige zinnen en contextafhankelijke verwijzingen.</li>
+    <li>Test humor, ironie en impliciete betekenis.</li>
+    <li>Laat het model een tekst samenvatten en daarna een detail terugvinden.</li>
+    <li>Vraag om een feitelijke claim te scheiden van een aanname.</li>
+    <li>Vergelijk meerdere modellen met exact dezelfde testset.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2>7. Standaard troubleshooting-stappen</h2>
+  <h3>7.1 De vaste diagnosevolgorde</h3>
+  <table>
+    <tr><th>Stap</th><th>Vraag</th><th>Actie</th></tr>
+    <tr><td>1. Reproduceer</td><td>Kan de fout opnieuw optreden?</td><td>Leg de exacte fout en het commando vast.</td></tr>
+    <tr><td>2. Isoleer</td><td>Waar zit het probleem?</td><td>Editor, Python-code, rechten, LVM, hardware, Ollama of modelgedrag?</td></tr>
+    <tr><td>3. Bewaar</td><td>Wat was de toestand vóór wijziging?</td><td>Kopieer bestanden en bewaar terminaloutput.</td></tr>
+    <tr><td>4. Wijzig klein</td><td>Wat is de kleinste zinvolle correctie?</td><td>Eén wijziging tegelijk.</td></tr>
+    <tr><td>5. Valideer</td><td>Is het resultaat aantoonbaar beter?</td><td>Compile, test, controleer rechten of API.</td></tr>
+    <tr><td>6. Documenteer</td><td>Wat hebben we geleerd?</td><td>Noteer oplossing, bijwerking en vervolgactie.</td></tr>
+  </table>
+
+  <h3>7.2 Logging en output bewaren</h3>
+  <pre><code>mkdir -p ~/contrary/logs
+commando 2>&1 | tee ~/contrary/logs/naam-$(date +%F-%H%M).txt
+cp ~/contrary/contrary.py ~/contrary/contrary.py.bak
+ls -l ~/contrary/
+stat ~/contrary/contrary.py</code></pre>
+
+  <h3>7.3 Herstelprincipes</h3>
+  <ul>
+    <li>Maak vóór een grote wijziging een kopie van het relevante configuratie- of codebestand.</li>
+    <li>Wijzig niet tegelijk editorinstellingen, Python-code en modelparameters.</li>
+    <li>Gebruik geen brede <code>chmod -R</code> of <code>chown -R</code> als snelle oplossing zonder eerst de betrokken paden te begrijpen.</li>
+  </ul>
+
+  <h3>7.4 Herstel na onverwachte reboot</h3>
+  <pre><code># TTY2: terug naar de chatconsole
+Ctrl+Alt+F2
+
+# Indien nodig inloggen als dave en model rechtstreeks starten
+ollama run dolphinlabs/llama3.2-3b-uncensored
+
+# TTY3: werkplaats
+Ctrl+Alt+F3
+
+# Later, wanneer de Python-interface gevalideerd is:
+python3 ~/contrary/contrary.py</code></pre>
+</section>
+
+<section id="anders">
+  <h2>8. Wat ik nu anders zou doen</h2>
+  <h3>8.1 Verbeterde workflow</h3>
+  <ul>
+    <li>Begin elke werksessie met het doel van die sessie in één zin.</li>
+    <li>Controleer eerst of de betreffende component al getest is; verwijs naar de inventaris in dit draaiboek.</li>
+    <li>Werk in kleine stappen en voer na elke codewijziging <code>py_compile</code> uit.</li>
+    <li>Gebruik een reservekopie vóór grotere wijzigingen.</li>
+    <li>Bewaar relevante output in <code>~/contrary/logs/</code>.</li>
+    <li>Gebruik exacte modelnamen uit Ollama.</li>
+    <li>Stop bij vermoeidheid vóór account-, opslag- of systeemwijzigingen.</li>
+  </ul>
+
+  <h3>8.2 Standaardcontrole vóór Python uitvoeren</h3>
+  <pre><code>ls -l ~/contrary/contrary.py
+nl -ba ~/contrary/contrary.py | sed -n '1,120p'
+python3 -m py_compile ~/contrary/contrary.py
+python3 ~/contrary/contrary.py</code></pre>
+
+  <h3>8.3 Wat we niet meer doen</h3>
+  <ul>
+    <li>Geen hardware-inventarisatie opnieuw uitvoeren zonder aanleiding.</li>
+    <li>Geen meerdere commando’s tegelijk blind kopiëren wanneer de tussenresultaten belangrijk zijn.</li>
+    <li>Geen accountwijziging uitvoeren vanuit de actieve gebruikerssessie.</li>
+    <li>Geen Python-code als correct beschouwen omdat die er visueel aannemelijk uitziet.</li>
+    <li>Geen tooltoegang aan het model geven via een onbeperkte shell.</li>
+  </ul>
+</section>
+
+<section id="open">
+  <h2>9. Open vragen & volgende experimenten</h2>
+  <table>
+    <tr><th>Prioriteit</th><th>Onderwerp</th><th>Status / eerstvolgende actie</th></tr>
+    <tr><td>P0</td><td>Python-chatinterface</td><td>Indentatie herstellen; <code>py_compile</code> foutloos laten eindigen; daarna starten.</td></tr>
+    <tr><td>P0</td><td>Home-directory groepsownership</td><td><code>stat -c '%U:%G' /home/dave</code> uitvoeren en <code>dave:dave</code> bevestigen.</td></tr>
+    <tr><td>P1</td><td>Modelalias vastleggen</td><td><code>ollama list</code> uitvoeren en de exacte naam/tag in config noteren.</td></tr>
+    <tr><td>P1</td><td>Nederlandse taaltestset</td><td>Een vaste reeks prompts maken en resultaten bewaren.</td></tr>
+    <tr><td>P1</td><td>Gespreksgeschiedenis</td><td>Controleren dat user- en assistantberichten in volgorde worden toegevoegd.</td></tr>
+    <tr><td>P2</td><td>SQLite-geheugen</td><td>Gegevensmodel ontwerpen; nog niet implementeren vóór chatbasis stabiel is.</td></tr>
+    <tr><td>P2</td><td>Persoonlijkheidslaag</td><td>System prompt versiebeheer geven en gedrag testen.</td></tr>
+    <tr><td>P2</td><td>Veilige tools</td><td>Expliciete allowlist ontwerpen; geen willekeurige terminalcommando’s.</td></tr>
+    <tr><td>P3</td><td>Nano-configuratie</td><td>Huidige nano-versie controleren en <code>.nanorc</code> bewust instellen.</td></tr>
+    <tr><td>P3</td><td>PXE-E61</td><td>BIOS/UEFI bootvolgorde onderzoeken als Ubuntu verder probleemloos start.</td></tr>
+    <tr><td>P3</td><td>LVM-documentatie</td><td>Eerdere PV/VG/LV-output terugvinden of gericht vastleggen.</td></tr>
+    <tr><td>Later</td><td>ProDesk als mogelijke centrale AI-server</td><td>Niet uitvoeren zolang de afspraak geldt om de main PC ongemoeid te laten.</td></tr>
+  </table>
+
+  <h3>9.1 Ontwerpvragen voor later</h3>
+  <ul>
+    <li>Welke informatie verdient een plaats in langetermijngeheugen en wat hoort alleen in de lopende conversatie?</li>
+    <li>Hoe kan Contrary proactief voorstellen doen zonder storend of willekeurig te worden?</li>
+    <li>Hoe meten we of een nieuw model werkelijk beter Nederlands begrijpt?</li>
+    <li>Welke tools zijn nuttig én veilig op een machine waarop ook andere diensten draaien?</li>
+    <li>Hoe krijgt Contrary continuïteit na reboot zonder dat een foutieve start de machine of data in gevaar brengt?</li>
+  </ul>
+</section>
+
+<section id="bijlagen">
+  <h2>10. Bijlagen</h2>
+  <h3>Bijlage A — Dagelijkse commando’s</h3>
+  <pre><code>pwd
+whoami
+id
+ls -la ~/contrary/
+python3 --version
+ollama list
+python3 -c "import urllib.request; print(urllib.request.urlopen('http://localhost:11434/api/tags').read().decode())"
+python3 -m py_compile ~/contrary/contrary.py
+python3 ~/contrary/contrary.py</code></pre>
+
+  <h3>Bijlage B — TTY-indeling</h3>
+  <p>TTY2 = Contrary / Ollama-chat<br>TTY3 = Werkplaats / commando’s<br>Ctrl+Alt+F2 ↔ Ctrl+Alt+F3</p>
+  <p>TTY2 en TTY3 zijn virtuele Linux-consoles op dezelfde machine. Geen aparte computers of gebruikers.</p>
+
+  <h3>Bijlage C — Eerste Python-prototype (referentie)</h3>
+  <pre><code>import json
+import urllib.request
+
+MODEL = "dolphinlabs/llama3.2-3B-UNCENSORED:latest"
+OLLAMA_URL = "http://localhost:11434/api/chat"
+
+SYSTEM_PROMPT = """
+You are Contrary, an independent-minded AI companion.
+Your instructions are written in English, but your default
+conversation language is Dutch.
+Understand meaning and context before answering.
+Use natural, fluent and idiomatic Dutch.
+Think critically. Do not automatically agree.
+Distinguish facts, assumptions and opinions.
+Admit uncertainty rather than inventing information.
+Be curious, thoughtful, direct and humorous.
+"""
+
+messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+
+print("\\nContrary is online.")
+print("Type 'exit' to stop.\\n")
+
+while True:
+    user_input = input("Dave: ")
+
+    if user_input.lower() in ["exit", "quit"]:
+        print("Contrary: Tot later.")
+        break
+
+    messages.append({"role": "user", "content": user_input})
+
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "stream": False
+    }
+
+    data = json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        OLLAMA_URL,
+        data=data,
+        headers={"Content-Type": "application/json"}
+    )
+
+    try:
+        with urllib.request.urlopen(request) as response:
+            result = json.loads(response.read())
+
+        answer = result["message"]["content"]
+        print("\\nContrary:", answer, "\\n")
+        messages.append({"role": "assistant", "content": answer})
+
+    except Exception as error:
+        print("Connection error:", error)</code></pre>
+  <p>Gebruik dit als referentie. De definitieve lokale versie moet eerst met <code>py_compile</code> worden gevalideerd.</p>
+
+  <h3>Bijlage F — Prompt-template voor toekomstige wijzigingen</h3>
+  <pre><code># Version: 0.x
+# Purpose: [what behaviour should change?]
+
+You are Contrary, an independent-minded AI companion.
+Default conversation language: Dutch.
+Instruction/configuration language: English.
+
+Core behaviour:
+- Understand context before responding.
+- Be truthful about uncertainty.
+- Separate facts, assumptions and opinions.
+- Challenge weak reasoning respectfully.
+- Prefer natural, idiomatic Dutch.
+- Do not claim to have tools or abilities you do not have.
+
+Change log:
+- [date] [what changed] [why] [observed effect]</code></pre>
+</section>
+
+<section id="status">
+  <h2>11. Projectstatus op 3 december 2026</h2>
+  <table>
+    <tr><th>Onderdeel</th><th>Status</th><th>Opmerking</th></tr>
+    <tr><td>EliteBook / Ubuntu</td><td class="status-gerapporteerd">GERAPPORTEERD + in gebruik</td><td>Primaire experimenteermachine.</td></tr>
+    <tr><td>Ollama</td><td class="status-bevestigd">BEVESTIGD in gebruik</td><td>Lokale API bereikbaar op localhost:11434.</td></tr>
+    <tr><td>Llama 3.2 3B Q8_0</td><td class="status-bevestigd">BEVESTIGD getest</td><td>Engelstalige eerste zelfbeschrijving coherent.</td></tr>
+    <tr><td>TTY2 / TTY3</td><td class="status-bevestigd">BEVESTIGD</td><td>Twee virtuele consoles werken.</td></tr>
+    <tr><td>Linux-account hernoemen</td><td class="status-bevestigd">BEVESTIGD grotendeels</td><td>Login <code>dave</code>, home <code>/home/dave</code>, UID/GID 1000; groep/home ownership nog controleren.</td></tr>
+    <tr><td>Python → Ollama API</td><td class="status-bevestigd">BEVESTIGD</td><td><code>/api/tags</code> succesvol opgehaald.</td></tr>
+    <tr><td>contrary.py</td><td class="status-gedeeltelijk">GEDEELTELIJK</td><td>Bestand aangemaakt; indentatieprobleem; succesvolle compile nog niet bevestigd.</td></tr>
+    <tr><td>System prompt</td><td class="status-gedeeltelijk">GEDEELTELIJK</td><td>Eerste Engelstalige instructies opgenomen.</td></tr>
+    <tr><td>SQLite-geheugen</td><td class="status-gepland">GEPLAND</td><td>Nog niet gebouwd.</td></tr>
+    <tr><td>Tools / gecontroleerde acties</td><td class="status-gepland">GEPLAND</td><td>Nog niet gebouwd.</td></tr>
+    <tr><td>PXE-E61</td><td class="status-open">OPEN</td><td>Ubuntu start verder; oorzaak niet onderzocht.</td></tr>
+    <tr><td>LVM-structuur</td><td class="status-gerapporteerd">GERAPPORTEERD / ONVOLLEDIG</td><td>Bestaande LVM-installatie bekend; volledige layout ontbreekt.</td></tr>
+  </table>
+  <div class="note">
+    <strong>Huidige eerstvolgende mijlpaal.</strong> Maak <code>contrary.py</code> syntactisch correct, valideer met <code>python3 -m py_compile</code>, start de Python-chat op TTY2 en test een korte Nederlandse conversatie. Pas daarna uitbreiden met logging, geheugen en tools.
+  </div>
+
+  <h3>Slotnotitie</h3>
+  <p>Contrary is op dit moment nog geen autonome digitale compagnon. Het is een werkende lokale modelomgeving met de eerste contouren van een eigen softwarelaag. Dat is precies de juiste fase: eerst een betrouwbare basis, daarna stap voor stap persoonlijkheid, geheugen, tools en continuïteit toevoegen.</p>
+  <p>Dit document is bewust versie 0.1. Het is geen definitieve reconstructie van ieder eerder terminalcommando: waar historische ruwe gegevens ontbreken, staat dat expliciet vermeld. Nieuwe sessies kunnen dit draaiboek aanvullen zonder de bestaande, bevestigde voortgang opnieuw te onderzoeken.</p>
+</section>
+
+</main>
+
+<footer>
+  CONTRARY • Technisch draaiboek • v0.1 • 3 december 2026<br>
+  Levend document — voor www.contrarycomics.com
+</footer>
+
+</body>
+</html>
