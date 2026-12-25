@@ -15,30 +15,49 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  function formatError(err: unknown): string {
+    if (!err) return "Unknown error";
+    if (typeof err === "string") return err;
+    if (err instanceof Error) return err.message;
+    // Better Auth error objects often have message / status / code
+    const e = err as { message?: string; status?: number; code?: string; statusText?: string };
+    const parts = [
+      e.message,
+      e.code && `(${e.code})`,
+      e.status && `[${e.status}]`,
+      e.statusText,
+    ].filter(Boolean);
+    return parts.length ? parts.join(" ") : JSON.stringify(err);
+  }
+
   async function handleEmail(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
       if (mode === "signup") {
-        const { error: err } = await authClient.signUp.email({
+        const result = await authClient.signUp.email({
           email,
           password,
           name: name || email.split("@")[0],
           callbackURL: "/",
         });
-        if (err) throw new Error(err.message ?? "Sign-up failed");
+        if (result.error) {
+          throw result.error;
+        }
       } else {
-        const { error: err } = await authClient.signIn.email({
+        const result = await authClient.signIn.email({
           email,
           password,
           callbackURL: "/",
         });
-        if (err) throw new Error(err.message ?? "Sign-in failed");
+        if (result.error) {
+          throw result.error;
+        }
       }
       window.location.href = "/";
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(formatError(err));
     } finally {
       setLoading(false);
     }
@@ -126,7 +145,11 @@ function LoginPage() {
               </button>
             </div>
           </label>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && (
+            <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
+              {error}
+            </p>
+          )}
           <button
             type="submit"
             disabled={loading}
