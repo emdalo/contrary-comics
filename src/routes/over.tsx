@@ -61,7 +61,7 @@ function AboutPage() {
             <div className="lift rounded-md bg-surface p-6">
               <p className="font-display text-xl font-bold text-teal">Visit</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Guido Gezellelaan 53 bus 2, 2640 Mortsel. Thursday to Saturday, 11–18.
+                Mortsel. Thursday to Saturday, 11–18.
                 emda.sell@gmail.com
               </p>
             </div>

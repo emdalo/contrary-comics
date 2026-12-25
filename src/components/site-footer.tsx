@@ -45,9 +45,7 @@ export function SiteFooter() {
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-teal">The Shop</p>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            Guido Gezellelaan 53 bus 2
-            <br />
-            2640 Mortsel
+            Mortsel
             <br />
             <a href="mailto:emda.sell@gmail.com" className="text-teal hover:text-forest">
               emda.sell@gmail.com
