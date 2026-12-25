@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { authClient, authEnabled } from "@/lib/auth/client";
+import { authClient } from "@/lib/auth/client";
 import { SiteShell } from "@/components/site-shell";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
@@ -61,16 +61,6 @@ function LoginPage() {
     } finally {
       setLoading(false);
     }
-  }
-
-  if (!authEnabled) {
-    return (
-      <SiteShell>
-        <main className="mx-auto max-w-md px-4 py-16 text-center">
-          <p className="text-muted">Sign-in is currently disabled.</p>
-        </main>
-      </SiteShell>
-    );
   }
 
   return (

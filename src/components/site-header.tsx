@@ -4,6 +4,7 @@ import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { cartCount, useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { UserButton, SignedOut } from "@/lib/auth/gates";
+import { useIsAdmin } from "@/lib/use-is-admin";
 
 const NAV = [
   { to: "/winkel" as const, label: "Collection" },
@@ -12,6 +13,7 @@ const NAV = [
 
 export function SiteHeader() {
   const [menu, setMenu] = useState(false);
+  const isAdmin = useIsAdmin();
   const items = useCart((s) => s.items);
   const wishlist = useCart((s) => s.wishlist);
   const hydrated = useCart((s) => s.hydrated);
@@ -94,6 +96,11 @@ export function SiteHeader() {
               Sign in
             </Link>
           </SignedOut>
+          {isAdmin && (
+            <Link to="/admin" className="ml-1 hidden text-sm font-bold text-teal hover:underline md:inline">
+              Admin
+            </Link>
+          )}
           <UserButton />
         </div>
       </div>
@@ -115,6 +122,15 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          {isAdmin && (
+            <Link
+              to="/admin"
+              onClick={() => setMenu(false)}
+              className="flex h-12 items-center text-base font-bold text-teal"
+            >
+              Admin
+            </Link>
+          )}
           <SignedOut>
             <Link
               to="/login"
