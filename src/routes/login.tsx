@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { GROK_PROVIDERS, authClient, authEnabled, signIn } from "@/lib/auth/client";
+import { authClient, authEnabled } from "@/lib/auth/client";
 import { SiteShell } from "@/components/site-shell";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
@@ -78,29 +78,10 @@ function LoginPage() {
       <main className="mx-auto max-w-sm px-4 py-16">
         <h1 className="font-display text-3xl font-extrabold">Sign in</h1>
         <p className="mt-2 text-sm text-muted">
-          Use Google, X, or create a local account.
+          Sign in with your email, or create an account.
         </p>
 
-        <div className="mt-8 space-y-3">
-          {GROK_PROVIDERS.map((p) => (
-            <button
-              key={p.providerId}
-              type="button"
-              onClick={() => signIn(p.providerId, { callbackURL: "/" })}
-              className="w-full rounded-md border border-line bg-surface px-4 py-3 text-sm font-bold hover:bg-ink/5"
-            >
-              Continue with {p.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="my-8 flex items-center gap-3 text-xs uppercase tracking-widest text-muted">
-          <div className="h-px flex-1 bg-line" />
-          or email
-          <div className="h-px flex-1 bg-line" />
-        </div>
-
-        <form onSubmit={handleEmail} className="space-y-4">
+        <form onSubmit={handleEmail} className="mt-8 space-y-4">
           {mode === "signup" && (
             <label className="block text-sm">
               Name
