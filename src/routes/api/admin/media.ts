@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { auth } from "@/lib/auth/server";
+import { MAX_UPLOAD_MB } from "@/lib/comics/model";
 
 /** Hands the admin's browser a short-lived permit to upload one file to Vercel Blob. */
 export const Route = createFileRoute("/api/admin/media")({
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/api/admin/media")({
                 "video/webm",
                 "video/quicktime",
               ],
-              maximumSizeInBytes: 100 * 1024 * 1024,
+              maximumSizeInBytes: MAX_UPLOAD_MB * 1024 * 1024,
               addRandomSuffix: true,
             }),
           });

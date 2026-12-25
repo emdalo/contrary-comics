@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isWebUrl, mediaKind, type Media } from "@/lib/comics/model";
+import { isWebUrl, mediaKind, MAX_UPLOAD_MB, type Media } from "@/lib/comics/model";
 
 const MAX_SIDE = 2000;
 
@@ -53,6 +53,12 @@ export function MediaField({
           original.type.startsWith("image/") && original.type !== "image/gif"
             ? await shrink(original)
             : original;
+        if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+          const size = Math.ceil(file.size / 1024 / 1024);
+          throw new Error(
+            `${size} MB is too big (maximum ${MAX_UPLOAD_MB} MB). Put long videos on YouTube and paste the link.`,
+          );
+        }
         const blob = await upload(`comics/${file.name.replace(/[^\w.-]+/g, "-")}`, file, {
           access: "public",
           handleUploadUrl: "/api/admin/media",
@@ -165,8 +171,12 @@ export function MediaField({
       />
       <p className="mt-2 text-xs text-subtle">
         {uploadsEnabled
-          ? "Click + or drop photos and videos here (videos up to 100 MB). The first item is the cover."
+          ? "Click + or drop photos and videos here. The first item is the cover."
           : "File upload is not switched on yet: no storage is connected. Links work already."}
+      </p>
+      <p className="mt-1 text-xs text-subtle">
+        Maximum size: photos any size (shrunk automatically to 2000 px), videos and GIFs{" "}
+        {MAX_UPLOAD_MB} MB per file. All files together: 1 GB (free plan).
       </p>
       <div className="mt-3 flex gap-2">
         <Input

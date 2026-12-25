@@ -1,13 +1,14 @@
 import type { Editor } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
 import { useEffect, useState, type FormEvent } from "react";
+import { AiHelper } from "@/components/admin/ai-helper";
 import { Chips, Field, OptionSelect, selectClass } from "@/components/admin/fields";
 import { MediaField } from "@/components/admin/media-field";
 import { Toolbar, useRichText } from "@/components/admin/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getOptions, getUploadStatus, saveComic } from "@/lib/comics/api";
-import { parsePrice } from "@/lib/comics/import";
+import { parsePrice, type ImportRow } from "@/lib/comics/import";
 import {
   STATUSES,
   STATUS_LABELS,
@@ -97,6 +98,29 @@ export function ComicForm({
     }
   }
 
+  /** Copy what the AI found into the form; fields it left empty stay as they were. */
+  function fill({ comic: found }: ImportRow) {
+    const same = (kind: keyof Options, value: string) =>
+      options[kind].find((o) => o.toLowerCase() === value.toLowerCase()) ?? value;
+    setComic((c) => ({
+      ...c,
+      series: found.series || c.series,
+      issue: found.issue || c.issue,
+      year: found.year ?? c.year,
+      format: found.format ? same("format", found.format) : c.format,
+      publisher: found.publisher ? same("publisher", found.publisher) : c.publisher,
+      condition: found.condition ? same("condition", found.condition) : c.condition,
+      writers: found.writers.length ? found.writers.map((v) => same("writer", v)) : c.writers,
+      artists: found.artists.length ? found.artists.map((v) => same("artist", v)) : c.artists,
+      tags: found.tags.length ? found.tags : c.tags,
+      pages: found.pages ?? c.pages,
+      weight: found.weight || c.weight,
+    }));
+    if (found.priceCents != null) setPrice(String(found.priceCents / 100));
+    titleEditor?.commands.setContent(found.titleHtml);
+    if (found.descriptionHtml) descriptionEditor?.commands.setContent(found.descriptionHtml);
+  }
+
   const select = (key: "format" | "publisher" | "condition", label: string) => (
     <Field label={label}>
       <OptionSelect
@@ -110,6 +134,8 @@ export function ComicForm({
 
   return (
     <form onSubmit={submit} className="mt-6 space-y-5">
+      {!id && <AiHelper options={options} onFill={fill} />}
+
       <MediaField
         media={comic.media}
         uploadsEnabled={uploadsEnabled}

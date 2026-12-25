@@ -195,3 +195,30 @@ export const deleteComic = createServerFn({ method: "POST" })
 export const getUploadStatus = createServerFn({ method: "GET" })
   .middleware([adminMiddleware])
   .handler(() => ({ enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN) }));
+
+const PROMPT_KEY = "comic-prompt";
+
+/** The saved AI prompt, or null while the built-in one is in use. */
+export const getPrompt = createServerFn({ method: "GET" })
+  .middleware([adminMiddleware])
+  .handler(async () => {
+    const sql = await db();
+    const rows = await sql<{ value: string }>`
+      select "value" from "app_setting" where "key" = ${PROMPT_KEY}`;
+    return { template: rows[0]?.value ?? null };
+  });
+
+/** `null` goes back to the built-in prompt. */
+export const savePrompt = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(z.object({ template: z.string().trim().min(1).max(20_000).nullable() }))
+  .handler(async ({ data }) => {
+    const sql = await db();
+    if (data.template === null) {
+      await sql`delete from "app_setting" where "key" = ${PROMPT_KEY}`;
+    } else {
+      await sql`
+        insert into "app_setting" ("key", "value") values (${PROMPT_KEY}, ${data.template})
+        on conflict ("key") do update set "value" = excluded."value", "updatedAt" = now()`;
+    }
+  });

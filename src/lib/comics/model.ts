@@ -8,6 +8,9 @@ export const STATUS_LABELS: Record<Status, string> = {
   sold: "Sold",
 };
 
+/** Photos are shrunk before upload; this applies to what is actually sent. */
+export const MAX_UPLOAD_MB = 50;
+
 export const WEIGHTS = ["0-1 kg", "1-2 kg", "2-5 kg", "5-10 kg"] as const;
 
 export type OptionKind = "format" | "publisher" | "condition" | "writer" | "artist";

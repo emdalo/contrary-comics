@@ -24,7 +24,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:h-[4.5rem] md:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-2 md:h-[4.5rem] md:px-6">
         <button
           type="button"
           className="flex size-11 items-center justify-center rounded-sm md:hidden"
@@ -58,14 +58,14 @@ export function SiteHeader() {
             type="button"
             aria-label="Search"
             onClick={() => setSearchOpen(true)}
-            className="flex size-11 items-center justify-center rounded-sm hover:bg-ink/5"
+            className="flex size-10 items-center justify-center rounded-sm hover:bg-ink/5 md:size-11"
           >
             <Search className="size-5" />
           </button>
           <Link
             to="/verlanglijst"
             aria-label="Wishlist"
-            className="relative flex size-11 items-center justify-center rounded-sm hover:bg-ink/5"
+            className="relative flex size-10 items-center justify-center rounded-sm hover:bg-ink/5 md:size-11"
           >
             <Heart className="size-5" />
             {wishes > 0 ? (
@@ -78,7 +78,7 @@ export function SiteHeader() {
             type="button"
             aria-label="Cart"
             onClick={() => setDrawerOpen(true)}
-            className="relative flex size-11 items-center justify-center rounded-sm hover:bg-ink/5"
+            className="relative flex size-10 items-center justify-center rounded-sm hover:bg-ink/5 md:size-11"
           >
             <ShoppingBag className="size-5" />
             {count > 0 ? (
@@ -101,7 +101,9 @@ export function SiteHeader() {
               Admin
             </Link>
           )}
-          <UserButton />
+          <div className="hidden md:block">
+            <UserButton />
+          </div>
         </div>
       </div>
 
@@ -131,6 +133,9 @@ export function SiteHeader() {
               Admin
             </Link>
           )}
+          <div className="flex min-h-12 items-center">
+            <UserButton />
+          </div>
           <SignedOut>
             <Link
               to="/login"

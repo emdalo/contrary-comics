@@ -59,9 +59,9 @@ function AboutPage() {
               </p>
             </div>
             <div className="lift rounded-md bg-surface p-6">
-              <p className="font-display text-xl font-bold text-teal">Visit</p>
+              <p className="font-display text-xl font-bold text-teal">Contact</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Mortsel. Thursday to Saturday, 11–18.
+                Mortsel.
                 emda.sell@gmail.com
               </p>
             </div>
