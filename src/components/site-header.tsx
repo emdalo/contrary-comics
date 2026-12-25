@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { cartCount, useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
+import { UserButton, SignedOut } from "@/lib/auth/gates";
 
 const NAV = [
   { to: "/winkel" as const, label: "Collection" },
@@ -50,7 +51,7 @@ export function SiteHeader() {
           Contrary Comics
         </Link>
 
-        <div className="flex items-center">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             aria-label="Search"
@@ -84,6 +85,16 @@ export function SiteHeader() {
               </span>
             ) : null}
           </button>
+
+          <SignedOut>
+            <Link
+              to="/login"
+              className="ml-1 hidden text-sm font-bold text-teal hover:underline md:inline"
+            >
+              Sign in
+            </Link>
+          </SignedOut>
+          <UserButton />
         </div>
       </div>
 
@@ -104,6 +115,15 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          <SignedOut>
+            <Link
+              to="/login"
+              onClick={() => setMenu(false)}
+              className="flex h-12 items-center text-base font-bold text-teal"
+            >
+              Sign in
+            </Link>
+          </SignedOut>
         </nav>
       </div>
     </header>
