@@ -10,22 +10,35 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AfrekenenRouteImport } from './routes/afrekenen'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as OverRouteImport } from './routes/over'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as VerlanglijstRouteImport } from './routes/verlanglijst'
 import { Route as WinkelRouteImport } from './routes/winkel'
 import { Route as BestellingIdRouteImport } from './routes/bestelling.$id'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AfrekenenRoute = AfrekenenRouteImport.update({
   id: '/afrekenen',
   path: '/afrekenen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OverRoute = OverRouteImport.update({
@@ -58,80 +71,106 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
   path: '/product/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/afrekenen': typeof AfrekenenRoute
+  '/login': typeof LoginRoute
   '/over': typeof OverRoute
   '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/afrekenen': typeof AfrekenenRoute
+  '/login': typeof LoginRoute
   '/over': typeof OverRoute
   '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/afrekenen': typeof AfrekenenRoute
+  '/login': typeof LoginRoute
   '/over': typeof OverRoute
   '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/afrekenen'
+    | '/login'
     | '/over'
     | '/payment'
     | '/verlanglijst'
     | '/winkel'
     | '/bestelling/$id'
     | '/product/$slug'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/afrekenen'
+    | '/login'
     | '/over'
     | '/payment'
     | '/verlanglijst'
     | '/winkel'
     | '/bestelling/$id'
     | '/product/$slug'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/afrekenen'
+    | '/login'
     | '/over'
     | '/payment'
     | '/verlanglijst'
     | '/winkel'
     | '/bestelling/$id'
     | '/product/$slug'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   AfrekenenRoute: typeof AfrekenenRoute
+  LoginRoute: typeof LoginRoute
   OverRoute: typeof OverRoute
   PaymentRoute: typeof PaymentRoute
   VerlanglijstRoute: typeof VerlanglijstRoute
   WinkelRoute: typeof WinkelRoute
   BestellingIdRoute: typeof BestellingIdRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -143,11 +182,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/afrekenen': {
       id: '/afrekenen'
       path: '/afrekenen'
       fullPath: '/afrekenen'
       preLoaderRoute: typeof AfrekenenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/over': {
@@ -192,18 +245,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   AfrekenenRoute: AfrekenenRoute,
+  LoginRoute: LoginRoute,
   OverRoute: OverRoute,
   PaymentRoute: PaymentRoute,
   VerlanglijstRoute: VerlanglijstRoute,
   WinkelRoute: WinkelRoute,
   BestellingIdRoute: BestellingIdRoute,
   ProductSlugRoute: ProductSlugRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
