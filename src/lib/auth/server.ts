@@ -33,7 +33,7 @@ import { betterAuth } from "better-auth";
 import { bearer, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { Pool } from "pg";
 import { ensureDbReady, getPglite } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
@@ -92,6 +92,23 @@ export const authConfigured =
 // preview allowlist, which makes the OAuth `redirect_uri` the concrete preview URL
 // the broker's preview client accepts.
 const explicitBaseURL = env("BETTER_AUTH_URL");
+
+// Vercel. The Grok sign-in parts are switched off there: who gets in (and who is
+// admin) must not depend on a third party.
+const onVercel = Boolean(env("VERCEL"));
+// A preview deployment has its own address and, with the Neon integration, its
+// own copy of the database. Trust exactly that address, and only on previews.
+const isVercelPreview = env("VERCEL_ENV") === "preview";
+const vercelPreviewHosts: string[] = isVercelPreview
+  ? [env("VERCEL_URL"), env("VERCEL_BRANCH_URL")].filter((h): h is string => Boolean(h))
+  : [];
+// Previews have no BETTER_AUTH_SECRET. Derive one from the preview's database
+// address (itself a secret), so every server instance signs with the same key.
+function vercelPreviewSecret(): string | undefined {
+  const url = env("DATABASE_URL");
+  if (!isVercelPreview || !url) return undefined;
+  return createHash("sha256").update(`preview-auth:${url}`).digest("hex");
+}
 // Explicit `string[]` (not a readonly tuple) — Better Auth's DynamicBaseURLConfig
 // requires a mutable `allowedHosts: string[]`.
 const previewAllowedHosts: string[] = [...PREVIEW_ALLOWED_HOSTS];
@@ -111,7 +128,7 @@ const PRODUCTION_ORIGINS: string[] = [
 const baseURL = explicitBaseURL ?? {
   // Include loopback hosts so dynamic baseURL resolves for local email/password
   // (not only the preview wildcard).
-  allowedHosts: [...previewAllowedHosts, "localhost", "127.0.0.1", "[::1]", "www.contrarycomics.com", "contrarycomics.com"],
+  allowedHosts: [...previewAllowedHosts, "localhost", "127.0.0.1", "[::1]", "www.contrarycomics.com", "contrarycomics.com", ...vercelPreviewHosts],
   // `auto` → trust both http:// and https:// expansions of allowedHosts
   // (preview is https; local dev is http).
   protocol: "auto" as const,
@@ -120,6 +137,7 @@ const baseURL = explicitBaseURL ?? {
 
 // Origins Better Auth accepts on credentialed POSTs (sign-up/sign-in, etc.).
 // Missing entries here surface as FORBIDDEN "Invalid origin".
+const vercelPreviewOrigins = vercelPreviewHosts.map((host) => `https://${host}`);
 const trustedOrigins: string[] = explicitBaseURL
   ? [explicitBaseURL, ...LOCAL_DEV_ORIGINS, ...PRODUCTION_ORIGINS]
   : [
@@ -129,6 +147,7 @@ const trustedOrigins: string[] = explicitBaseURL
       ...previewAllowedHosts.flatMap((host) => [`https://${host}`, `http://${host}`]),
       ...LOCAL_DEV_ORIGINS,
       ...PRODUCTION_ORIGINS,
+      ...vercelPreviewOrigins,
     ];
 
 const databaseUrl = env("DATABASE_URL");
@@ -156,7 +175,7 @@ export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";
 
 // Built separately so the `betterAuth({...})` call stays easy to edit without
 // breaking brackets (models often trip on the conditional plugin spread).
-const grokOAuthPlugin = authConfigured
+const grokOAuthPlugin = authConfigured && !onVercel
   ? genericOAuth({
       config: GROK_PROVIDERS.map(({ providerId, idp }) => ({
         providerId,
@@ -182,7 +201,7 @@ export const auth = betterAuth({
   baseURL,
   // Deployed apps inject BETTER_AUTH_SECRET. Preview: process-stable secret on
   // globalThis so HMR doesn't invalidate PGLite-backed sessions (see above).
-  secret: env("BETTER_AUTH_SECRET") ?? previewAuthSecret(),
+  secret: env("BETTER_AUTH_SECRET") ?? vercelPreviewSecret() ?? previewAuthSecret(),
   database,
 
   // CSRF / origin check for credentialed auth POSTs (email sign-up/sign-in, …).
@@ -238,7 +257,7 @@ export const auth = betterAuth({
   },
 
   plugins: [
-    gateIdentitySessions(),
+    ...(onVercel ? [] : [gateIdentitySessions()]),
 
     // One genericOAuth provider per upstream (when auth is on), all federating
     // to the broker with the SAME client and differing only by the `idp` hint.
