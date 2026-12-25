@@ -19,6 +19,11 @@ import { Route as VerlanglijstRouteImport } from './routes/verlanglijst'
 import { Route as WinkelRouteImport } from './routes/winkel'
 import { Route as BestellingIdRouteImport } from './routes/bestelling.$id'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as AdminComicsIndexRouteImport } from './routes/admin_.comics.index'
+import { Route as AdminComicsIdRouteImport } from './routes/admin_.comics.$id'
+import { Route as AdminComicsImportRouteImport } from './routes/admin_.comics.import'
+import { Route as AdminComicsNewRouteImport } from './routes/admin_.comics.new'
+import { Route as ApiAdminMediaRouteImport } from './routes/api/admin/media'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +76,31 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
   path: '/product/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminComicsIndexRoute = AdminComicsIndexRouteImport.update({
+  id: '/admin_/comics/',
+  path: '/admin/comics/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminComicsIdRoute = AdminComicsIdRouteImport.update({
+  id: '/admin_/comics/$id',
+  path: '/admin/comics/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminComicsImportRoute = AdminComicsImportRouteImport.update({
+  id: '/admin_/comics/import',
+  path: '/admin/comics/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminComicsNewRoute = AdminComicsNewRouteImport.update({
+  id: '/admin_/comics/new',
+  path: '/admin/comics/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminMediaRoute = ApiAdminMediaRouteImport.update({
+  id: '/api/admin/media',
+  path: '/api/admin/media',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -88,7 +118,12 @@ export interface FileRoutesByFullPath {
   '/winkel': typeof WinkelRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/admin/comics/$id': typeof AdminComicsIdRoute
+  '/admin/comics/import': typeof AdminComicsImportRoute
+  '/admin/comics/new': typeof AdminComicsNewRoute
+  '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/admin/comics/': typeof AdminComicsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -101,7 +136,12 @@ export interface FileRoutesByTo {
   '/winkel': typeof WinkelRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/admin/comics/$id': typeof AdminComicsIdRoute
+  '/admin/comics/import': typeof AdminComicsImportRoute
+  '/admin/comics/new': typeof AdminComicsNewRoute
+  '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/admin/comics': typeof AdminComicsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -115,7 +155,12 @@ export interface FileRoutesById {
   '/winkel': typeof WinkelRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/admin_/comics/$id': typeof AdminComicsIdRoute
+  '/admin_/comics/import': typeof AdminComicsImportRoute
+  '/admin_/comics/new': typeof AdminComicsNewRoute
+  '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/admin_/comics/': typeof AdminComicsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -130,7 +175,12 @@ export interface FileRouteTypes {
     | '/winkel'
     | '/bestelling/$id'
     | '/product/$slug'
+    | '/admin/comics/$id'
+    | '/admin/comics/import'
+    | '/admin/comics/new'
+    | '/api/admin/media'
     | '/api/auth/$'
+    | '/admin/comics/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -143,7 +193,12 @@ export interface FileRouteTypes {
     | '/winkel'
     | '/bestelling/$id'
     | '/product/$slug'
+    | '/admin/comics/$id'
+    | '/admin/comics/import'
+    | '/admin/comics/new'
+    | '/api/admin/media'
     | '/api/auth/$'
+    | '/admin/comics'
   id:
     | '__root__'
     | '/'
@@ -156,7 +211,12 @@ export interface FileRouteTypes {
     | '/winkel'
     | '/bestelling/$id'
     | '/product/$slug'
+    | '/admin_/comics/$id'
+    | '/admin_/comics/import'
+    | '/admin_/comics/new'
+    | '/api/admin/media'
     | '/api/auth/$'
+    | '/admin_/comics/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -170,7 +230,12 @@ export interface RootRouteChildren {
   WinkelRoute: typeof WinkelRoute
   BestellingIdRoute: typeof BestellingIdRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  AdminComicsIdRoute: typeof AdminComicsIdRoute
+  AdminComicsImportRoute: typeof AdminComicsImportRoute
+  AdminComicsNewRoute: typeof AdminComicsNewRoute
+  ApiAdminMediaRoute: typeof ApiAdminMediaRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  AdminComicsIndexRoute: typeof AdminComicsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -245,6 +310,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/comics/': {
+      id: '/admin_/comics/'
+      path: '/admin/comics'
+      fullPath: '/admin/comics/'
+      preLoaderRoute: typeof AdminComicsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/comics/$id': {
+      id: '/admin_/comics/$id'
+      path: '/admin/comics/$id'
+      fullPath: '/admin/comics/$id'
+      preLoaderRoute: typeof AdminComicsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/comics/import': {
+      id: '/admin_/comics/import'
+      path: '/admin/comics/import'
+      fullPath: '/admin/comics/import'
+      preLoaderRoute: typeof AdminComicsImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/comics/new': {
+      id: '/admin_/comics/new'
+      path: '/admin/comics/new'
+      fullPath: '/admin/comics/new'
+      preLoaderRoute: typeof AdminComicsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/media': {
+      id: '/api/admin/media'
+      path: '/api/admin/media'
+      fullPath: '/api/admin/media'
+      preLoaderRoute: typeof ApiAdminMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -266,7 +366,12 @@ const rootRouteChildren: RootRouteChildren = {
   WinkelRoute: WinkelRoute,
   BestellingIdRoute: BestellingIdRoute,
   ProductSlugRoute: ProductSlugRoute,
+  AdminComicsIdRoute: AdminComicsIdRoute,
+  AdminComicsImportRoute: AdminComicsImportRoute,
+  AdminComicsNewRoute: AdminComicsNewRoute,
+  ApiAdminMediaRoute: ApiAdminMediaRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  AdminComicsIndexRoute: AdminComicsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

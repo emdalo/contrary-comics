@@ -1,0 +1,42 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { auth } from "@/lib/auth/server";
+
+/** Hands the admin's browser a short-lived permit to upload one file to Vercel Blob. */
+export const Route = createFileRoute("/api/admin/media")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const session = await auth.api.getSession({ headers: request.headers });
+        const { getRole } = await import("@/lib/auth/role.server");
+        const sameOrigin = request.headers.get("sec-fetch-site") === "same-origin";
+        if (!sameOrigin || !session?.user || (await getRole(session.user.id)) !== "admin") {
+          return Response.json({ error: "Forbidden" }, { status: 403 });
+        }
+        try {
+          const body = (await request.json()) as HandleUploadBody;
+          const result = await handleUpload({
+            body,
+            request,
+            onBeforeGenerateToken: async () => ({
+              allowedContentTypes: [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif",
+                "video/mp4",
+                "video/webm",
+                "video/quicktime",
+              ],
+              maximumSizeInBytes: 100 * 1024 * 1024,
+              addRandomSuffix: true,
+            }),
+          });
+          return Response.json(result);
+        } catch (error) {
+          return Response.json({ error: (error as Error).message }, { status: 400 });
+        }
+      },
+    },
+  },
+});

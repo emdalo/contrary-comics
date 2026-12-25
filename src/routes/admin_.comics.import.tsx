@@ -1,0 +1,199 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { AdminPage } from "@/components/admin/admin-page";
+import { Button } from "@/components/ui/button";
+import { getOptions, importComics, listComics } from "@/lib/comics/api";
+import { decodeCsv, guessDelimiter, parseTable, type ImportRow } from "@/lib/comics/import";
+import { STATUS_LABELS, formatPrice, type Options } from "@/lib/comics/model";
+
+export const Route = createFileRoute("/admin_/comics/import")({ component: ImportPage });
+
+function ImportPage() {
+  return (
+    <AdminPage title="Bulk import">
+      <Importer />
+    </AdminPage>
+  );
+}
+
+type Row = ImportRow & { notes: string[]; selected: boolean };
+
+async function readTable(file: File): Promise<unknown[][]> {
+  if (/\.xlsx$/i.test(file.name)) {
+    const { readSheet } = await import("read-excel-file/browser");
+    return readSheet(file);
+  }
+  if (!/\.csv$/i.test(file.name)) {
+    throw new Error("Use an .xlsx or .csv file. Save an old .xls file as .xlsx first.");
+  }
+  const { default: Papa } = await import("papaparse");
+  const text = decodeCsv(await file.arrayBuffer()).replace(/^\uFEFF/, "");
+  return Papa.parse<string[]>(text, { delimiter: guessDelimiter(text) }).data;
+}
+
+/** Point out what will be new, and what looks like a double. */
+function annotate(rows: ImportRow[], options: Options, titles: Set<string>): Row[] {
+  const known = new Map(
+    Object.entries(options).map(([kind, values]) => [
+      kind,
+      new Set(values.map((v) => v.toLowerCase())),
+    ]),
+  );
+  return rows.map((row) => {
+    const c = row.comic;
+    const notes: string[] = [];
+    const fresh = (kind: string, label: string, value: string) => {
+      if (value && !known.get(kind)!.has(value.toLowerCase())) notes.push(`New ${label}: ${value}`);
+    };
+    fresh("format", "format", c.format);
+    fresh("publisher", "publisher", c.publisher);
+    fresh("condition", "condition", c.condition);
+    const key = `${c.title}|${c.issue}|${c.format}`.toLowerCase();
+    const double = titles.has(key);
+    if (double) notes.push("Looks like a double (same title, issue and format)");
+    titles.add(key);
+    return { ...row, notes, selected: !row.errors.length && !double };
+  });
+}
+
+function Importer() {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [ignored, setIgnored] = useState<string[]>([]);
+  const [message, setMessage] = useState("");
+  const [done, setDone] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const chosen = rows.filter((r) => r.selected);
+
+  async function open(file: File) {
+    setMessage("");
+    setDone(0);
+    setRows([]);
+    setBusy(true);
+    try {
+      const result = parseTable(await readTable(file));
+      if (result.missingTitle)
+        throw new Error('The first row must contain a column called "Title".');
+      if (!result.rows.length) throw new Error("No rows found below the header.");
+      if (result.rows.length > 1000) throw new Error("At most 1000 rows per file.");
+      const [options, existing] = await Promise.all([getOptions(), listComics()]);
+      const titles = new Set(
+        existing.map((c) => `${c.title}|${c.issue}|${c.format}`.toLowerCase()),
+      );
+      setRows(annotate(result.rows, options, titles));
+      setIgnored(result.unknownColumns);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+    setBusy(false);
+  }
+
+  async function run() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const { count } = await importComics({ data: { comics: chosen.map((r) => r.comic) } });
+      setDone(count);
+      setRows([]);
+    } catch (e) {
+      setMessage(`Nothing was imported: ${(e as Error).message}`);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="mt-4 space-y-4">
+      <p className="text-sm text-muted">
+        Start from the template:{" "}
+        <a className="text-teal underline" href="/templates/contrary-comics-template.xlsx" download>
+          Excel
+        </a>{" "}
+        or{" "}
+        <a className="text-teal underline" href="/templates/contrary-comics-template.csv" download>
+          CSV
+        </a>
+        . Only Title is required. Separate several writers, artists, tags or links with “;”.
+      </p>
+      <input
+        type="file"
+        aria-label="Spreadsheet file"
+        accept=".xlsx,.csv"
+        className="text-sm"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void open(file);
+          e.target.value = "";
+        }}
+      />
+      {busy && <p className="text-sm text-teal">Working…</p>}
+      {message && (
+        <p role="alert" className="text-sm text-danger">
+          {message}
+        </p>
+      )}
+      {done > 0 && (
+        <p role="status" className="text-sm text-teal">
+          {done} comics imported.{" "}
+          <Link to="/admin/comics" className="underline">
+            View them
+          </Link>
+        </p>
+      )}
+      {ignored.length > 0 && rows.length > 0 && (
+        <p className="text-sm text-muted">Ignored columns: {ignored.join(", ")}</p>
+      )}
+      {rows.length > 0 && (
+        <>
+          <p className="text-sm text-muted">Check the list. Nothing is saved yet.</p>
+          <ul className="divide-y divide-line rounded-md border border-line">
+            {rows.map((r, i) => (
+              <li key={r.line} className="flex items-start gap-3 p-3 text-sm">
+                <input
+                  type="checkbox"
+                  aria-label={`Import row ${r.line}`}
+                  checked={r.selected}
+                  disabled={r.errors.length > 0}
+                  onChange={(e) =>
+                    setRows(
+                      rows.map((x, at) => (at === i ? { ...x, selected: e.target.checked } : x)),
+                    )
+                  }
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">
+                    <span className="mr-2 text-xs text-subtle">row {r.line}</span>
+                    {r.comic.title || "(no title)"}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {[
+                      r.comic.format,
+                      r.comic.publisher,
+                      r.comic.condition,
+                      STATUS_LABELS[r.comic.status],
+                      formatPrice(r.comic.priceCents),
+                      r.comic.media.length && `${r.comic.media.length} link(s)`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {r.errors.map((e) => (
+                    <p key={e} className="text-xs text-danger">
+                      {e}
+                    </p>
+                  ))}
+                  {r.notes.map((n) => (
+                    <p key={n} className="text-xs text-teal">
+                      {n}
+                    </p>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Button disabled={busy || !chosen.length} onClick={run}>
+            Import {chosen.length} comic{chosen.length === 1 ? "" : "s"}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
