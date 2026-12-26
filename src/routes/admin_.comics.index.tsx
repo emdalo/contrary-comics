@@ -55,7 +55,7 @@ function ComicList() {
   return (
     <>
       <p className="mt-3 text-sm text-muted">
-        These are stored in the database. The public shop still shows the demo titles.
+        These are stored in the database. Visitors see them in the Collection.
       </p>
       <div className="mt-4 flex gap-3">
         <Input

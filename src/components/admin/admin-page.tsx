@@ -10,7 +10,6 @@ const tabs = [
   { to: "/admin/comics", label: "Comics" },
   { to: "/admin/comics/new", label: "Add comic" },
   { to: "/admin/comics/import", label: "Bulk import" },
-  { to: "/admin/preview", label: "Shop preview" },
 ] as const;
 
 /**

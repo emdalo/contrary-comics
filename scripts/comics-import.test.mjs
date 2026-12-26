@@ -80,3 +80,20 @@ test("photos are matched by name or by the start of the name", () => {
   assert.deepEqual(matchPhotos(["img_1", "nope"], files), { found: [3], missing: ["nope"] });
   assert.deepEqual(matchPhotos(["wx"], ["wx-pe-1.jpg", "wx-1.jpg"]).found, [1]);
 });
+
+test("photo names ignore capitals and spaces around dashes", () => {
+  const files = ["hell 14 - 17.jpg", "S&T 1 - 4.jpg", "hell 9, 11, 12, 13.jpg"];
+  assert.deepEqual(matchPhotos(["Hell 14-17", "s&t 1 - 4", "hell 9, 11, 12, 13"], files), {
+    found: [0, 1, 2],
+    missing: [],
+  });
+});
+
+test("sales links come from their own columns", () => {
+  const { rows } = parseTable([
+    ["Title", "Vinted", "eBay"],
+    ["A", "https://www.vinted.be/items/1", "ebay"],
+  ]);
+  assert.deepEqual(rows[0].comic.saleLinks, { vinted: "https://www.vinted.be/items/1" });
+  assert.equal(rows[0].errors.length, 1);
+});

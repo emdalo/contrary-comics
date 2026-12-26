@@ -1,21 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
-import { ProductCard } from "@/components/product-card";
+import { ComicGrid } from "@/components/comic-card";
 import { Button } from "@/components/ui/button";
-import { products, CATEGORIES, categoryCopy } from "@/lib/products";
+import { BROWSE } from "@/lib/comics/catalog";
+import { listCatalog } from "@/lib/comics/catalog-api";
 
-export const Route = createFileRoute("/")({ component: Home });
-
-const CATEGORY_IMAGE: Record<string, string> = {
-  hardcover: "/products/spiegelstad.jpg",
-  tpb: "/products/omgekeerde-pool.jpg",
-  issues: "/products/variant-nul.jpg",
-  graphic: "/products/stille-donder.jpg",
-};
+export const Route = createFileRoute("/")({ loader: () => listCatalog(), component: Home });
 
 function Home() {
-  const featured = products.filter((p) => p.featured);
+  const newest = Route.useLoaderData()
+    .filter((c) => c.status === "available")
+    .slice(0, 4);
 
   return (
     <SiteShell>
@@ -47,56 +43,33 @@ function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-24">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-teal">Four categories</p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold md:text-4xl">The Collection</h2>
-          </div>
-        </div>
-        <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          {CATEGORIES.map((cat) => (
+        <p className="text-xs font-bold uppercase tracking-widest text-teal">Browse by</p>
+        <h2 className="mt-2 font-display text-3xl font-extrabold md:text-4xl">The Collection</h2>
+        <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
+          {BROWSE.map((by) => (
             <Link
-              key={cat.id}
+              key={by}
               to="/winkel"
-              search={{ cat: cat.id }}
-              className="group relative overflow-hidden rounded-md"
+              search={{ by }}
+              className="rounded-md bg-surface p-5 font-display text-xl font-bold capitalize text-teal hover:text-forest"
             >
-              <img
-                src={CATEGORY_IMAGE[cat.id]}
-                alt=""
-                className="aspect-portrait w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-overlay/75 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-4">
-                <p className="font-display text-xl font-bold text-ink md:text-2xl">{cat.label}</p>
-                <p className="mt-1 hidden text-xs leading-relaxed text-ink/75 md:block">
-                  {categoryCopy[cat.id].line}
-                </p>
-              </div>
+              {by}
             </Link>
           ))}
         </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-16 md:px-6 md:pb-24">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-teal">Selected</p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold md:text-4xl">Hot off the rack</h2>
-          </div>
-          <Link
-            to="/winkel"
-            className="hidden items-center gap-1 text-sm font-bold text-teal underline-offset-4 hover:text-forest hover:underline md:inline-flex"
-          >
-            Uncover all items
-            <ArrowRight className="size-4" />
-          </Link>
-        </div>
-        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-6">
-          {featured.map((p) => (
-            <ProductCard key={p.slug} product={p} />
-          ))}
-        </div>
+        {newest.length > 0 && (
+          <>
+            <div className="mt-16 flex items-end justify-between gap-4">
+              <h2 className="font-display text-3xl font-extrabold md:text-4xl">Hot off the rack</h2>
+              <Link to="/winkel" className="text-sm font-bold text-teal hover:text-forest">
+                All titles
+              </Link>
+            </div>
+            <div className="mt-8">
+              <ComicGrid comics={newest} />
+            </div>
+          </>
+        )}
       </section>
 
       <section className="border-y border-line bg-panel">

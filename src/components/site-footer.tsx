@@ -26,16 +26,6 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link to="/winkel" className="text-teal hover:text-forest">
-                Shopping
-              </Link>
-            </li>
-            <li>
-              <Link to="/payment" className="text-teal hover:text-forest">
-                Payment Options
-              </Link>
-            </li>
-            <li>
               <Link to="/over" className="text-teal hover:text-forest">
                 About Us
               </Link>
@@ -51,12 +41,11 @@ export function SiteFooter() {
               emda.sell@gmail.com
             </a>
           </p>
-          <p className="mt-4 text-sm text-muted">Free shipping from €75 in the Benelux.</p>
         </div>
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-4 text-xs text-subtle md:flex-row md:items-center md:justify-between md:px-6">
-          <p>© {new Date().getFullYear()} Contrary Comics. All prices include VAT.</p>
+          <p>© {new Date().getFullYear()} Contrary Comics.</p>
           <p>Built with open source: React, TanStack and Tailwind.</p>
         </div>
       </div>

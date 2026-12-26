@@ -18,6 +18,15 @@ export type Options = Record<OptionKind, string[]>;
 
 export type Media = { url: string; kind: "image" | "video" | "link" };
 
+/** Other places where the same copy can be bought. */
+export const SALE_SITES = [
+  { id: "vinted", label: "Vinted" },
+  { id: "2dehands", label: "2dehands" },
+  { id: "marktplaats", label: "Marktplaats" },
+  { id: "ebay", label: "eBay" },
+] as const;
+export type SaleLinks = Partial<Record<(typeof SALE_SITES)[number]["id"], string>>;
+
 export type ComicInput = {
   title: string;
   titleHtml: string;
@@ -37,6 +46,7 @@ export type ComicInput = {
   tags: string[];
   descriptionHtml: string;
   media: Media[];
+  saleLinks: SaleLinks;
 };
 
 export type Comic = ComicInput & { id: string; createdAt: string };
@@ -59,6 +69,7 @@ export const EMPTY_COMIC: ComicInput = {
   tags: [],
   descriptionHtml: "",
   media: [],
+  saleLinks: {},
 };
 
 export function escapeHtml(text: string): string {

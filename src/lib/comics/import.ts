@@ -1,6 +1,7 @@
 /** Turns spreadsheet rows into comics. Pure functions, tested with `node --test`. */
 import {
   EMPTY_COMIC,
+  SALE_SITES,
   STATUSES,
   WEIGHTS,
   isWebUrl,
@@ -8,6 +9,7 @@ import {
   textToHtml,
   escapeHtml,
   type ComicInput,
+  type SaleLinks,
   type Status,
 } from "./model.ts";
 
@@ -28,6 +30,10 @@ export const COLUMNS = [
   "Tags",
   "Description",
   "Photo/Video links",
+  "Vinted",
+  "2dehands",
+  "Marktplaats",
+  "eBay",
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
@@ -131,6 +137,14 @@ export function parseTable(table: unknown[][]): ImportResult {
       else photos.push(entry.replace(/^.*[\\/]/, "").replace(/^"|"$/g, ""));
     }
 
+    const saleLinks: SaleLinks = {};
+    for (const site of SALE_SITES) {
+      const url = text(site.label);
+      if (!url) continue;
+      if (isWebUrl(url)) saleLinks[site.id] = url;
+      else errors.push(`${site.label}: not a web link "${url}"`);
+    }
+
     rows.push({
       line: i + 2,
       errors,
@@ -154,6 +168,7 @@ export function parseTable(table: unknown[][]): ImportResult {
         tags: splitList(get("Tags")),
         descriptionHtml: textToHtml(text("Description")),
         media: links.map((url) => ({ url, kind: mediaKind(url) })),
+        saleLinks,
       },
     });
   });

@@ -11,15 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AfrekenenRouteImport } from './routes/afrekenen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OverRouteImport } from './routes/over'
-import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as VerlanglijstRouteImport } from './routes/verlanglijst'
 import { Route as WinkelRouteImport } from './routes/winkel'
-import { Route as AdminPreviewRouteImport } from './routes/admin_.preview'
-import { Route as BestellingIdRouteImport } from './routes/bestelling.$id'
-import { Route as ProductSlugRouteImport } from './routes/product.$slug'
+import { Route as ComicIdRouteImport } from './routes/comic.$id'
 import { Route as AdminComicsIndexRouteImport } from './routes/admin_.comics.index'
 import { Route as AdminComicsIdRouteImport } from './routes/admin_.comics.$id'
 import { Route as AdminComicsImportRouteImport } from './routes/admin_.comics.import'
@@ -37,11 +33,6 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AfrekenenRoute = AfrekenenRouteImport.update({
-  id: '/afrekenen',
-  path: '/afrekenen',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -50,11 +41,6 @@ const LoginRoute = LoginRouteImport.update({
 const OverRoute = OverRouteImport.update({
   id: '/over',
   path: '/over',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PaymentRoute = PaymentRouteImport.update({
-  id: '/payment',
-  path: '/payment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerlanglijstRoute = VerlanglijstRouteImport.update({
@@ -67,19 +53,9 @@ const WinkelRoute = WinkelRouteImport.update({
   path: '/winkel',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminPreviewRoute = AdminPreviewRouteImport.update({
-  id: '/admin_/preview',
-  path: '/admin/preview',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BestellingIdRoute = BestellingIdRouteImport.update({
-  id: '/bestelling/$id',
-  path: '/bestelling/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProductSlugRoute = ProductSlugRouteImport.update({
-  id: '/product/$slug',
-  path: '/product/$slug',
+const ComicIdRoute = ComicIdRouteImport.update({
+  id: '/comic/$id',
+  path: '/comic/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminComicsIndexRoute = AdminComicsIndexRouteImport.update({
@@ -116,15 +92,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/afrekenen': typeof AfrekenenRoute
   '/login': typeof LoginRoute
   '/over': typeof OverRoute
-  '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
-  '/admin/preview': typeof AdminPreviewRoute
-  '/bestelling/$id': typeof BestellingIdRoute
-  '/product/$slug': typeof ProductSlugRoute
+  '/comic/$id': typeof ComicIdRoute
   '/admin/comics/$id': typeof AdminComicsIdRoute
   '/admin/comics/import': typeof AdminComicsImportRoute
   '/admin/comics/new': typeof AdminComicsNewRoute
@@ -135,15 +107,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/afrekenen': typeof AfrekenenRoute
   '/login': typeof LoginRoute
   '/over': typeof OverRoute
-  '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
-  '/admin/preview': typeof AdminPreviewRoute
-  '/bestelling/$id': typeof BestellingIdRoute
-  '/product/$slug': typeof ProductSlugRoute
+  '/comic/$id': typeof ComicIdRoute
   '/admin/comics/$id': typeof AdminComicsIdRoute
   '/admin/comics/import': typeof AdminComicsImportRoute
   '/admin/comics/new': typeof AdminComicsNewRoute
@@ -155,15 +123,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/afrekenen': typeof AfrekenenRoute
   '/login': typeof LoginRoute
   '/over': typeof OverRoute
-  '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
-  '/admin_/preview': typeof AdminPreviewRoute
-  '/bestelling/$id': typeof BestellingIdRoute
-  '/product/$slug': typeof ProductSlugRoute
+  '/comic/$id': typeof ComicIdRoute
   '/admin_/comics/$id': typeof AdminComicsIdRoute
   '/admin_/comics/import': typeof AdminComicsImportRoute
   '/admin_/comics/new': typeof AdminComicsNewRoute
@@ -176,15 +140,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
-    | '/afrekenen'
     | '/login'
     | '/over'
-    | '/payment'
     | '/verlanglijst'
     | '/winkel'
-    | '/admin/preview'
-    | '/bestelling/$id'
-    | '/product/$slug'
+    | '/comic/$id'
     | '/admin/comics/$id'
     | '/admin/comics/import'
     | '/admin/comics/new'
@@ -195,15 +155,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
-    | '/afrekenen'
     | '/login'
     | '/over'
-    | '/payment'
     | '/verlanglijst'
     | '/winkel'
-    | '/admin/preview'
-    | '/bestelling/$id'
-    | '/product/$slug'
+    | '/comic/$id'
     | '/admin/comics/$id'
     | '/admin/comics/import'
     | '/admin/comics/new'
@@ -214,15 +170,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
-    | '/afrekenen'
     | '/login'
     | '/over'
-    | '/payment'
     | '/verlanglijst'
     | '/winkel'
-    | '/admin_/preview'
-    | '/bestelling/$id'
-    | '/product/$slug'
+    | '/comic/$id'
     | '/admin_/comics/$id'
     | '/admin_/comics/import'
     | '/admin_/comics/new'
@@ -234,15 +186,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
-  AfrekenenRoute: typeof AfrekenenRoute
   LoginRoute: typeof LoginRoute
   OverRoute: typeof OverRoute
-  PaymentRoute: typeof PaymentRoute
   VerlanglijstRoute: typeof VerlanglijstRoute
   WinkelRoute: typeof WinkelRoute
-  AdminPreviewRoute: typeof AdminPreviewRoute
-  BestellingIdRoute: typeof BestellingIdRoute
-  ProductSlugRoute: typeof ProductSlugRoute
+  ComicIdRoute: typeof ComicIdRoute
   AdminComicsIdRoute: typeof AdminComicsIdRoute
   AdminComicsImportRoute: typeof AdminComicsImportRoute
   AdminComicsNewRoute: typeof AdminComicsNewRoute
@@ -267,13 +215,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/afrekenen': {
-      id: '/afrekenen'
-      path: '/afrekenen'
-      fullPath: '/afrekenen'
-      preLoaderRoute: typeof AfrekenenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -286,13 +227,6 @@ declare module '@tanstack/react-router' {
       path: '/over'
       fullPath: '/over'
       preLoaderRoute: typeof OverRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/payment': {
-      id: '/payment'
-      path: '/payment'
-      fullPath: '/payment'
-      preLoaderRoute: typeof PaymentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verlanglijst': {
@@ -309,25 +243,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WinkelRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin_/preview': {
-      id: '/admin_/preview'
-      path: '/admin/preview'
-      fullPath: '/admin/preview'
-      preLoaderRoute: typeof AdminPreviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bestelling/$id': {
-      id: '/bestelling/$id'
-      path: '/bestelling/$id'
-      fullPath: '/bestelling/$id'
-      preLoaderRoute: typeof BestellingIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/product/$slug': {
-      id: '/product/$slug'
-      path: '/product/$slug'
-      fullPath: '/product/$slug'
-      preLoaderRoute: typeof ProductSlugRouteImport
+    '/comic/$id': {
+      id: '/comic/$id'
+      path: '/comic/$id'
+      fullPath: '/comic/$id'
+      preLoaderRoute: typeof ComicIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin_/comics/': {
@@ -378,15 +298,11 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
-  AfrekenenRoute: AfrekenenRoute,
   LoginRoute: LoginRoute,
   OverRoute: OverRoute,
-  PaymentRoute: PaymentRoute,
   VerlanglijstRoute: VerlanglijstRoute,
   WinkelRoute: WinkelRoute,
-  AdminPreviewRoute: AdminPreviewRoute,
-  BestellingIdRoute: BestellingIdRoute,
-  ProductSlugRoute: ProductSlugRoute,
+  ComicIdRoute: ComicIdRoute,
   AdminComicsIdRoute: AdminComicsIdRoute,
   AdminComicsImportRoute: AdminComicsImportRoute,
   AdminComicsNewRoute: AdminComicsNewRoute,
