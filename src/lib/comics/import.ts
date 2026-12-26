@@ -1,0 +1,155 @@
+/** Turns spreadsheet rows into comics. Pure functions, tested with `node --test`. */
+import {
+  EMPTY_COMIC,
+  STATUSES,
+  WEIGHTS,
+  isWebUrl,
+  mediaKind,
+  textToHtml,
+  escapeHtml,
+  type ComicInput,
+  type Status,
+} from "./model.ts";
+
+export const COLUMNS = [
+  "Title",
+  "Series",
+  "Issue",
+  "Year",
+  "Format",
+  "Publisher",
+  "Writer",
+  "Artist",
+  "Condition",
+  "Price EUR",
+  "Status",
+  "Pages",
+  "Weight",
+  "Tags",
+  "Description",
+  "Photo/Video links",
+] as const;
+type Column = (typeof COLUMNS)[number];
+
+export type ImportRow = { line: number; comic: ComicInput; errors: string[] };
+export type ImportResult = { rows: ImportRow[]; missingTitle: boolean; unknownColumns: string[] };
+
+/** "12,50", "€ 1.250,00", "12.5" or 12.5 to cents. */
+export function parsePrice(value: unknown): number | null | undefined {
+  if (typeof value === "number") return value >= 0 ? Math.round(value * 100) : undefined;
+  let text = String(value ?? "").replace(/€|EUR|\s/gi, "");
+  if (!text) return null;
+  if (text.includes(",")) text = text.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(text)) text = text.replace(/\./g, "");
+  return /^\d+(\.\d+)?$/.test(text) ? Math.round(Number(text) * 100) : undefined;
+}
+
+function parseWhole(value: unknown): number | null | undefined {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  return /^\d{1,5}$/.test(text) ? Number(text) : undefined;
+}
+
+export function parseWeight(value: unknown): string | undefined {
+  const text = String(value ?? "")
+    .toLowerCase()
+    .replace(/[–—]/g, "-")
+    .replace(/kg|\s/g, "");
+  if (!text) return "";
+  const match = WEIGHTS.find((w) => w.replace(" kg", "") === text);
+  if (match) return match;
+  const kilos = Number(text.replace(",", "."));
+  if (!(kilos > 0 && kilos <= 10)) return undefined;
+  if (kilos <= 1) return "0-1 kg";
+  if (kilos <= 2) return "1-2 kg";
+  return kilos <= 5 ? "2-5 kg" : "5-10 kg";
+}
+
+/** Several names, tags or links in one cell are separated by ";" or a line break. */
+export function splitList(value: unknown): string[] {
+  return String(value ?? "")
+    .split(/[;\n]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/** `table[0]` is the header row. */
+export function parseTable(table: unknown[][]): ImportResult {
+  const header = (table[0] ?? []).map((h) => String(h ?? "").trim());
+  const index = new Map<Column, number>();
+  const unknownColumns: string[] = [];
+  header.forEach((name, i) => {
+    const column = COLUMNS.find((c) => c.toLowerCase() === name.toLowerCase());
+    if (column) index.set(column, i);
+    else if (name) unknownColumns.push(name);
+  });
+
+  const rows: ImportRow[] = [];
+  if (!index.has("Title")) return { rows, missingTitle: true, unknownColumns };
+
+  table.slice(1).forEach((cells, i) => {
+    if (!cells.some((c) => String(c ?? "").trim())) return;
+    const get = (column: Column) => {
+      const at = index.get(column);
+      return at === undefined ? "" : (cells[at] ?? "");
+    };
+    const text = (column: Column) => String(get(column)).trim();
+    const errors: string[] = [];
+    const check = <T>(result: T | undefined, column: Column, fallback: T): T => {
+      if (result !== undefined) return result;
+      errors.push(`${column}: cannot read "${text(column)}"`);
+      return fallback;
+    };
+
+    const title = text("Title");
+    if (!title) errors.push("Title is empty");
+
+    const statusText = text("Status").toLowerCase() || "available";
+    const status = STATUSES.find((s) => s === statusText);
+
+    const links = splitList(get("Photo/Video links"));
+    const badLink = links.find((url) => !isWebUrl(url));
+    if (badLink) errors.push(`Not a web link: "${badLink}"`);
+
+    rows.push({
+      line: i + 2,
+      errors,
+      comic: {
+        ...EMPTY_COMIC,
+        title,
+        titleHtml: escapeHtml(title),
+        series: text("Series"),
+        issue: text("Issue"),
+        year: check(parseWhole(get("Year")), "Year", null),
+        format: text("Format"),
+        publisher: text("Publisher"),
+        writers: splitList(get("Writer")),
+        artists: splitList(get("Artist")),
+        condition: text("Condition"),
+        status: check<Status>(status, "Status", "available"),
+        priceCents: check(parsePrice(get("Price EUR")), "Price EUR", null),
+        pages: check(parseWhole(get("Pages")), "Pages", null),
+        weight: check(parseWeight(get("Weight")), "Weight", ""),
+        tags: splitList(get("Tags")),
+        descriptionHtml: textToHtml(text("Description")),
+        media: links.filter(isWebUrl).map((url) => ({ url, kind: mediaKind(url) })),
+      },
+    });
+  });
+  return { rows, missingTitle: false, unknownColumns };
+}
+
+/** Belgian Excel writes CSV with ";" and often not in UTF-8. */
+export function decodeCsv(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+export function guessDelimiter(csv: string): string {
+  const firstLine = csv.split(/\r?\n/, 1)[0];
+  const count = (d: string) => firstLine.split(d).length - 1;
+  return [";", ",", "\t"].sort((a, b) => count(b) - count(a))[0];
+}
