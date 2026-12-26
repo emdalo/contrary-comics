@@ -17,6 +17,7 @@ import { Route as OverRouteImport } from './routes/over'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as VerlanglijstRouteImport } from './routes/verlanglijst'
 import { Route as WinkelRouteImport } from './routes/winkel'
+import { Route as AdminPreviewRouteImport } from './routes/admin_.preview'
 import { Route as BestellingIdRouteImport } from './routes/bestelling.$id'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as AdminComicsIndexRouteImport } from './routes/admin_.comics.index'
@@ -64,6 +65,11 @@ const VerlanglijstRoute = VerlanglijstRouteImport.update({
 const WinkelRoute = WinkelRouteImport.update({
   id: '/winkel',
   path: '/winkel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPreviewRoute = AdminPreviewRouteImport.update({
+  id: '/admin_/preview',
+  path: '/admin/preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BestellingIdRoute = BestellingIdRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
+  '/admin/preview': typeof AdminPreviewRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
   '/admin/comics/$id': typeof AdminComicsIdRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
+  '/admin/preview': typeof AdminPreviewRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
   '/admin/comics/$id': typeof AdminComicsIdRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/payment': typeof PaymentRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
+  '/admin_/preview': typeof AdminPreviewRoute
   '/bestelling/$id': typeof BestellingIdRoute
   '/product/$slug': typeof ProductSlugRoute
   '/admin_/comics/$id': typeof AdminComicsIdRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/verlanglijst'
     | '/winkel'
+    | '/admin/preview'
     | '/bestelling/$id'
     | '/product/$slug'
     | '/admin/comics/$id'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/verlanglijst'
     | '/winkel'
+    | '/admin/preview'
     | '/bestelling/$id'
     | '/product/$slug'
     | '/admin/comics/$id'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/payment'
     | '/verlanglijst'
     | '/winkel'
+    | '/admin_/preview'
     | '/bestelling/$id'
     | '/product/$slug'
     | '/admin_/comics/$id'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   PaymentRoute: typeof PaymentRoute
   VerlanglijstRoute: typeof VerlanglijstRoute
   WinkelRoute: typeof WinkelRoute
+  AdminPreviewRoute: typeof AdminPreviewRoute
   BestellingIdRoute: typeof BestellingIdRoute
   ProductSlugRoute: typeof ProductSlugRoute
   AdminComicsIdRoute: typeof AdminComicsIdRoute
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/winkel'
       fullPath: '/winkel'
       preLoaderRoute: typeof WinkelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/preview': {
+      id: '/admin_/preview'
+      path: '/admin/preview'
+      fullPath: '/admin/preview'
+      preLoaderRoute: typeof AdminPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bestelling/$id': {
@@ -364,6 +384,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentRoute: PaymentRoute,
   VerlanglijstRoute: VerlanglijstRoute,
   WinkelRoute: WinkelRoute,
+  AdminPreviewRoute: AdminPreviewRoute,
   BestellingIdRoute: BestellingIdRoute,
   ProductSlugRoute: ProductSlugRoute,
   AdminComicsIdRoute: AdminComicsIdRoute,

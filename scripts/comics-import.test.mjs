@@ -6,7 +6,9 @@ import {
   parsePrice,
   parseTable,
   parseWeight,
+  parseYear,
 } from "../src/lib/comics/import.ts";
+import { matchPhotos } from "../src/lib/comics/photos.ts";
 
 test("prices in Belgian and English notation", () => {
   assert.equal(parsePrice("12,50"), 1250);
@@ -53,4 +55,27 @@ test("Excel CSV from a Belgian computer", () => {
   assert.equal(guessDelimiter("Title;Writer;Price EUR\n"), ";");
   assert.equal(guessDelimiter("Title,Writer\n"), ",");
   assert.equal(decodeCsv(new Uint8Array([0x63, 0x61, 0x66, 0xe9]).buffer), "café");
+});
+
+test("a year or a range of years", () => {
+  assert.equal(parseYear(1989), "1989");
+  assert.equal(parseYear("1988 – 1990"), "1988-1990");
+  assert.equal(parseYear(""), "");
+  assert.equal(parseYear("around 1990"), undefined);
+});
+
+test("photo names are kept apart from web links", () => {
+  const { rows } = parseTable([
+    ["Title", "Photo/Video links"],
+    ["A", "hellblazer; C:\\Users\\Dave\\IMG_1.jpg; https://x.be/a.jpg"],
+  ]);
+  assert.deepEqual(rows[0].errors, []);
+  assert.deepEqual(rows[0].photos, ["hellblazer", "IMG_1.jpg"]);
+  assert.equal(rows[0].comic.media.length, 1);
+});
+
+test("photos are matched by name or by the start of the name", () => {
+  const files = ["hb-10.jpg", "HB-2.JPG", "hb2-1.jpg", "IMG_1.jpg", "hb (1).png"];
+  assert.deepEqual(matchPhotos(["hb"], files), { found: [4, 1, 0], missing: [] });
+  assert.deepEqual(matchPhotos(["img_1", "nope"], files), { found: [3], missing: ["nope"] });
 });

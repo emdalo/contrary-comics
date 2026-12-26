@@ -23,7 +23,8 @@ export type ComicInput = {
   titleHtml: string;
   series: string;
   issue: string;
-  year: number | null;
+  /** One year, or a range for a set: "1988-1990". */
+  year: string;
   format: string;
   publisher: string;
   writers: string[];
@@ -45,7 +46,7 @@ export const EMPTY_COMIC: ComicInput = {
   titleHtml: "",
   series: "",
   issue: "",
-  year: null,
+  year: "",
   format: "",
   publisher: "",
   writers: [],

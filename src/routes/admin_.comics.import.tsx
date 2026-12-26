@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { Button } from "@/components/ui/button";
-import { getOptions, importComics, listComics } from "@/lib/comics/api";
+import { getOptions, getUploadStatus, importComics, listComics } from "@/lib/comics/api";
 import { decodeCsv, guessDelimiter, parseTable, type ImportRow } from "@/lib/comics/import";
-import { STATUS_LABELS, formatPrice, type Options } from "@/lib/comics/model";
+import { STATUS_LABELS, formatPrice, type Media, type Options } from "@/lib/comics/model";
+import { matchPhotos } from "@/lib/comics/photos";
+import { uploadMedia } from "@/lib/comics/upload";
 
 export const Route = createFileRoute("/admin_/comics/import")({ component: ImportPage });
 
@@ -62,7 +64,18 @@ function Importer() {
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [canUpload, setCanUpload] = useState(true);
+  const [progress, setProgress] = useState("");
   const chosen = rows.filter((r) => r.selected);
+  const names = files.map((f) => f.name);
+  const used = new Set(rows.flatMap((r) => matchPhotos(r.photos, names).found));
+
+  useEffect(() => {
+    getUploadStatus()
+      .then((s) => setCanUpload(s.enabled))
+      .catch(() => setCanUpload(false));
+  }, []);
 
   async function open(file: File) {
     setMessage("");
@@ -91,12 +104,29 @@ function Importer() {
     setBusy(true);
     setMessage("");
     try {
-      const { count } = await importComics({ data: { comics: chosen.map((r) => r.comic) } });
+      // Photos first: a comic is only saved when all its photos are online.
+      const uploaded = new Map<number, Media>();
+      const wanted = [...new Set(chosen.flatMap((r) => matchPhotos(r.photos, names).found))];
+      for (const [n, at] of wanted.entries()) {
+        setProgress(`Uploading photo ${n + 1} of ${wanted.length}…`);
+        uploaded.set(at, await uploadMedia(files[at]));
+      }
+      setProgress("");
+      const comics = chosen.map((r) => ({
+        ...r.comic,
+        media: [
+          ...matchPhotos(r.photos, names).found.map((at) => uploaded.get(at)!),
+          ...r.comic.media,
+        ],
+      }));
+      const { count } = await importComics({ data: { comics } });
       setDone(count);
       setRows([]);
+      setFiles([]);
     } catch (e) {
       setMessage(`Nothing was imported: ${(e as Error).message}`);
     }
+    setProgress("");
     setBusy(false);
   }
 
@@ -113,6 +143,32 @@ function Importer() {
         </a>
         . Only Title is required. Separate several writers, artists, tags or links with “;”.
       </p>
+      <div className="space-y-1 rounded-md border border-line bg-panel p-3 text-sm text-muted">
+        <p className="font-bold text-ink">Photos</p>
+        <p>
+          In the column “Photo/Video links”, type a file name (IMG_2041.jpg) or the shared start of
+          several names: “hellblazer” takes hellblazer-1.jpg, hellblazer-2.jpg and so on. The first
+          one is the cover. Web links work too.
+        </p>
+        <p>Photos are shrunk to 2000 px for you. Choose them here, all at once:</p>
+        <input
+          type="file"
+          aria-label="Photos"
+          multiple
+          disabled={!canUpload || busy}
+          accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+          className="text-sm"
+          onChange={(e) => setFiles([...(e.target.files ?? [])])}
+        />
+        {!canUpload && <p>File upload is not switched on: no storage is connected.</p>}
+        {files.length > 0 && (
+          <p className="text-teal">
+            {files.length} file(s) chosen
+            {rows.length > 0 && `, ${files.length - used.size} not used by any row`}.
+          </p>
+        )}
+      </div>
+      <p className="text-sm font-bold">Spreadsheet</p>
       <input
         type="file"
         aria-label="Spreadsheet file"
@@ -124,7 +180,7 @@ function Importer() {
           e.target.value = "";
         }}
       />
-      {busy && <p className="text-sm text-teal">Working…</p>}
+      {busy && <p className="text-sm text-teal">{progress || "Working…"}</p>}
       {message && (
         <p role="alert" className="text-sm text-danger">
           {message}
@@ -175,6 +231,16 @@ function Importer() {
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
+                  {r.photos.length > 0 && (
+                    <p className="text-xs text-muted">
+                      {matchPhotos(r.photos, names).found.length} photo(s) found
+                    </p>
+                  )}
+                  {matchPhotos(r.photos, names).missing.map((name) => (
+                    <p key={name} className="text-xs text-danger">
+                      No chosen photo matches “{name}”
+                    </p>
+                  ))}
                   {r.errors.map((e) => (
                     <p key={e} className="text-xs text-danger">
                       {e}

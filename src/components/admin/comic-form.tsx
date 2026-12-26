@@ -106,7 +106,7 @@ export function ComicForm({
       ...c,
       series: found.series || c.series,
       issue: found.issue || c.issue,
-      year: found.year ?? c.year,
+      year: found.year || c.year,
       format: found.format ? same("format", found.format) : c.format,
       publisher: found.publisher ? same("publisher", found.publisher) : c.publisher,
       condition: found.condition ? same("condition", found.condition) : c.condition,
@@ -168,9 +168,9 @@ export function ComicForm({
         <Field label="Year">
           <Input
             aria-label="Year"
-            inputMode="numeric"
-            value={comic.year ?? ""}
-            onChange={(e) => set("year", whole(e.target.value))}
+            value={comic.year}
+            placeholder="1989 or 1988-1990"
+            onChange={(e) => set("year", e.target.value)}
           />
         </Field>
       </div>

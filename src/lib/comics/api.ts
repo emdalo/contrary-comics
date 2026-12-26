@@ -14,7 +14,7 @@ const comicSchema = z.object({
   titleHtml: z.string().max(3000),
   series: name,
   issue: name,
-  year: whole,
+  year: name,
   format: name,
   publisher: name,
   writers: names,
@@ -108,7 +108,7 @@ const fields = [
 ];
 const list = fields.map((f) => `"${f}"`).join(", ");
 const types = `"id" text, "title" text, "titleHtml" text, "series" text, "issue" text,
-  "year" int, "format" text, "publisher" text, "writers" jsonb, "artists" jsonb,
+  "year" text, "format" text, "publisher" text, "writers" jsonb, "artists" jsonb,
   "condition" text, "status" text, "priceCents" int, "pages" int, "weight" text,
   "tags" jsonb, "descriptionHtml" text, "media" jsonb`;
 

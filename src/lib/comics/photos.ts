@@ -1,0 +1,31 @@
+/** Match the names typed in a spreadsheet to the photo files chosen with it. Pure, tested. */
+
+const stem = (name: string) => name.replace(/\.[a-z0-9]{2,5}$/i, "");
+const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
+/**
+ * Each entry is a file name ("IMG_2041.jpg", with or without extension) or a
+ * shared start of names: "hellblazer" matches "hellblazer-1.jpg" and
+ * "hellblazer (2).jpg". Returns positions in `files`, in the order to show them.
+ */
+export function matchPhotos(refs: string[], files: string[]) {
+  const found: number[] = [];
+  const missing: string[] = [];
+  for (const ref of refs) {
+    const wanted = ref.toLowerCase();
+    const all = files.map((name, at) => ({ name: name.toLowerCase(), at }));
+    let hits = all.filter((f) => f.name === wanted || stem(f.name) === wanted);
+    if (!hits.length) {
+      hits = all.filter(
+        (f) => f.name.startsWith(wanted) && /^[-_ .(]/.test(f.name.slice(wanted.length)),
+      );
+    }
+    if (!hits.length) missing.push(ref);
+    hits
+      .sort((a, b) => byName.compare(stem(a.name), stem(b.name)))
+      .forEach((f) => {
+        if (!found.includes(f.at)) found.push(f.at);
+      });
+  }
+  return { found, missing };
+}

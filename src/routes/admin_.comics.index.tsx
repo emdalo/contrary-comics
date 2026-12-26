@@ -5,6 +5,7 @@ import { selectClass } from "@/components/admin/fields";
 import { Input } from "@/components/ui/input";
 import { listComics, setStatus } from "@/lib/comics/api";
 import { STATUSES, STATUS_LABELS, formatPrice, type Comic, type Status } from "@/lib/comics/model";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin_/comics/")({ component: ComicsPage });
 
@@ -85,37 +86,43 @@ function ComicList() {
         {shown.map((c) => {
           const cover = c.media.find((m) => m.kind === "image");
           return (
-            <li key={c.id} className="flex items-center gap-3 p-3">
-              <div className="h-16 w-12 shrink-0 overflow-hidden rounded-sm bg-surface">
+            <li key={c.id} className="flex items-start gap-3 p-3 sm:items-center">
+              <div className="h-20 w-14 shrink-0 overflow-hidden rounded-sm bg-surface">
                 {cover && <img src={cover.url} alt="" className="size-full object-cover" />}
               </div>
-              <div className="min-w-0 flex-1">
-                <Link
-                  to="/admin/comics/$id"
-                  params={{ id: c.id }}
-                  className="font-bold text-teal hover:text-forest"
-                >
-                  {c.title}
-                </Link>
-                <p className="truncate text-xs text-muted">
-                  {[c.format, c.publisher, c.condition, c.issue && `#${c.issue}`]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
+              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <div className="min-w-0 flex-1">
+                  <Link
+                    to="/admin/comics/$id"
+                    params={{ id: c.id }}
+                    className="font-bold text-teal hover:text-forest"
+                  >
+                    {c.title}
+                  </Link>
+                  <p className="text-xs text-muted">
+                    {[c.format, c.publisher, c.condition, c.issue && (/^\d/.test(c.issue) ? `#${c.issue}` : c.issue)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center justify-between gap-4">
+                  <span className="text-sm tabular-nums sm:w-20 sm:text-right">
+                    {formatPrice(c.priceCents)}
+                  </span>
+                  <select
+                    aria-label={`Status of ${c.title}`}
+                    className={cn(selectClass, "h-9 w-32")}
+                    value={c.status}
+                    onChange={(e) => change(c.id, e.target.value as Status)}
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <span className="text-sm tabular-nums">{formatPrice(c.priceCents)}</span>
-              <select
-                aria-label={`Status of ${c.title}`}
-                className={`${selectClass} h-9 w-32`}
-                value={c.status}
-                onChange={(e) => change(c.id, e.target.value as Status)}
-              >
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </select>
             </li>
           );
         })}

@@ -31,7 +31,13 @@ export const COLUMNS = [
 ] as const;
 type Column = (typeof COLUMNS)[number];
 
-export type ImportRow = { line: number; comic: ComicInput; errors: string[] };
+export type ImportRow = {
+  line: number;
+  comic: ComicInput;
+  errors: string[];
+  /** Photo file names (or shared name starts) still to be matched with chosen files. */
+  photos: string[];
+};
 export type ImportResult = { rows: ImportRow[]; missingTitle: boolean; unknownColumns: string[] };
 
 /** "12,50", "€ 1.250,00", "12.5" or 12.5 to cents. */
@@ -42,6 +48,14 @@ export function parsePrice(value: unknown): number | null | undefined {
   if (text.includes(",")) text = text.replace(/\./g, "").replace(",", ".");
   else if (/^\d{1,3}(\.\d{3})+$/.test(text)) text = text.replace(/\./g, "");
   return /^\d+(\.\d+)?$/.test(text) ? Math.round(Number(text) * 100) : undefined;
+}
+
+/** "1989" or a range such as "1988-1990". */
+export function parseYear(value: unknown): string | undefined {
+  const text = String(value ?? "")
+    .trim()
+    .replace(/\s*[-–—]\s*/g, "-");
+  return !text || /^\d{4}(-\d{4})?$/.test(text) ? text : undefined;
 }
 
 function parseWhole(value: unknown): number | null | undefined {
@@ -107,20 +121,27 @@ export function parseTable(table: unknown[][]): ImportResult {
     const statusText = text("Status").toLowerCase() || "available";
     const status = STATUSES.find((s) => s === statusText);
 
-    const links = splitList(get("Photo/Video links"));
-    const badLink = links.find((url) => !isWebUrl(url));
-    if (badLink) errors.push(`Not a web link: "${badLink}"`);
+    // Each entry is a web link, or the name of a photo file chosen with the spreadsheet.
+    const links: string[] = [];
+    const photos: string[] = [];
+    for (const entry of splitList(get("Photo/Video links"))) {
+      if (isWebUrl(entry)) links.push(entry);
+      // "javascript:" and friends. A single letter before ":" is a Windows drive.
+      else if (/^[a-z][a-z0-9+.-]+:/i.test(entry)) errors.push(`Not a web link: "${entry}"`);
+      else photos.push(entry.replace(/^.*[\\/]/, "").replace(/^"|"$/g, ""));
+    }
 
     rows.push({
       line: i + 2,
       errors,
+      photos,
       comic: {
         ...EMPTY_COMIC,
         title,
         titleHtml: escapeHtml(title),
         series: text("Series"),
         issue: text("Issue"),
-        year: check(parseWhole(get("Year")), "Year", null),
+        year: check(parseYear(get("Year")), "Year", ""),
         format: text("Format"),
         publisher: text("Publisher"),
         writers: splitList(get("Writer")),
@@ -132,7 +153,7 @@ export function parseTable(table: unknown[][]): ImportResult {
         weight: check(parseWeight(get("Weight")), "Weight", ""),
         tags: splitList(get("Tags")),
         descriptionHtml: textToHtml(text("Description")),
-        media: links.filter(isWebUrl).map((url) => ({ url, kind: mediaKind(url) })),
+        media: links.map((url) => ({ url, kind: mediaKind(url) })),
       },
     });
   });
