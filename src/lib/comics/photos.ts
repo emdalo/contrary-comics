@@ -5,8 +5,9 @@ const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 /**
  * Each entry is a file name ("IMG_2041.jpg", with or without extension) or a
- * shared start of names: "hellblazer" matches "hellblazer-1.jpg" and
- * "hellblazer (2).jpg". Returns positions in `files`, in the order to show them.
+ * code followed by a number in the file names: "weaponx" matches "weaponx-1.jpg"
+ * and "weaponx (2).jpg", but not "weaponx-pe-1.jpg", which belongs to another
+ * book. Returns positions in `files`, in the order to show them.
  */
 export function matchPhotos(refs: string[], files: string[]) {
   const found: number[] = [];
@@ -17,7 +18,7 @@ export function matchPhotos(refs: string[], files: string[]) {
     let hits = all.filter((f) => f.name === wanted || stem(f.name) === wanted);
     if (!hits.length) {
       hits = all.filter(
-        (f) => f.name.startsWith(wanted) && /^[-_ .(]/.test(f.name.slice(wanted.length)),
+        (f) => f.name.startsWith(wanted) && /^[-_ .(]+\d+\)?$/.test(stem(f.name).slice(wanted.length)),
       );
     }
     if (!hits.length) missing.push(ref);

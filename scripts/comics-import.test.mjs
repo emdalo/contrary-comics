@@ -78,4 +78,5 @@ test("photos are matched by name or by the start of the name", () => {
   const files = ["hb-10.jpg", "HB-2.JPG", "hb2-1.jpg", "IMG_1.jpg", "hb (1).png"];
   assert.deepEqual(matchPhotos(["hb"], files), { found: [4, 1, 0], missing: [] });
   assert.deepEqual(matchPhotos(["img_1", "nope"], files), { found: [3], missing: ["nope"] });
+  assert.deepEqual(matchPhotos(["wx"], ["wx-pe-1.jpg", "wx-1.jpg"]).found, [1]);
 });

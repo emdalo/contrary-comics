@@ -146,9 +146,8 @@ function Importer() {
       <div className="space-y-1 rounded-md border border-line bg-panel p-3 text-sm text-muted">
         <p className="font-bold text-ink">Photos</p>
         <p>
-          In the column “Photo/Video links”, type a file name (IMG_2041.jpg) or the shared start of
-          several names: “hellblazer” takes hellblazer-1.jpg, hellblazer-2.jpg and so on. The first
-          one is the cover. Web links work too.
+          In the column “Photo/Video links”, type a file name (IMG_2041.jpg) or a code: “hellblazer”
+          takes hellblazer-1.jpg, hellblazer-2.jpg and so on. Number 1 is the cover. Web links work too.
         </p>
         <p>Photos are shrunk to 2000 px for you. Choose them here, all at once:</p>
         <input
