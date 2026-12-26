@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
-import { cartCount, useCart } from "@/lib/cart";
+import { Heart, Menu, Search, X } from "lucide-react";
+import { useWishlist } from "@/lib/wishlist";
 import { cn } from "@/lib/utils";
 import { UserButton, SignedOut } from "@/lib/auth/gates";
 import { useIsAdmin } from "@/lib/use-is-admin";
@@ -14,12 +14,9 @@ const NAV = [
 export function SiteHeader() {
   const [menu, setMenu] = useState(false);
   const isAdmin = useIsAdmin();
-  const items = useCart((s) => s.items);
-  const wishlist = useCart((s) => s.wishlist);
-  const hydrated = useCart((s) => s.hydrated);
-  const setDrawerOpen = useCart((s) => s.setDrawerOpen);
-  const setSearchOpen = useCart((s) => s.setSearchOpen);
-  const count = hydrated ? cartCount(items) : 0;
+  const wishlist = useWishlist((s) => s.wishlist);
+  const hydrated = useWishlist((s) => s.hydrated);
+  const setSearchOpen = useWishlist((s) => s.setSearchOpen);
   const wishes = hydrated ? wishlist.length : 0;
 
   return (
@@ -74,20 +71,6 @@ export function SiteHeader() {
               </span>
             ) : null}
           </Link>
-          <button
-            type="button"
-            aria-label="Cart"
-            onClick={() => setDrawerOpen(true)}
-            className="relative flex size-10 items-center justify-center rounded-sm hover:bg-ink/5 md:size-11"
-          >
-            <ShoppingBag className="size-5" />
-            {count > 0 ? (
-              <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-teal text-[10px] font-bold text-teal-fg tabular-nums">
-                {count}
-              </span>
-            ) : null}
-          </button>
-
           <SignedOut>
             <Link
               to="/login"

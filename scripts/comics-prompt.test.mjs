@@ -28,7 +28,7 @@ END
 Controleer: de prijs.`);
   assert.deepEqual(errors, []);
   assert.equal(comic.title, "Watchmen");
-  assert.equal(comic.year, 1987);
+  assert.equal(comic.year, "1987");
   assert.deepEqual(comic.writers, ["Alan Moore"]);
   assert.deepEqual(comic.artists, ["Dave Gibbons", "John Higgins"]);
   assert.equal(comic.priceCents, 3995);
@@ -44,4 +44,10 @@ test("unreadable values are reported, a second comic is ignored", () => {
 
 test("text without a title is refused", () => {
   assert.equal(parseAnswer("I could not identify this comic."), null);
+});
+
+test("field-like lines inside the description stay in the description", () => {
+  const { comic } = parseAnswer("Title: A\nDescription: Great.\nCondition: see photos.\nEND");
+  assert.equal(comic.condition, "");
+  assert.equal(comic.descriptionHtml, "<p>Great.</p><p>Condition: see photos.</p>");
 });

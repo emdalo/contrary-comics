@@ -1,19 +1,28 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
-import { useCart } from "@/lib/cart";
-import { searchProducts } from "@/lib/products";
-import { formatMoney } from "@/lib/format";
 import { Input } from "@/components/ui/input";
+import { search } from "@/lib/comics/catalog";
+import { listCatalog } from "@/lib/comics/catalog-api";
+import { formatPrice, type Comic } from "@/lib/comics/model";
+import { useWishlist } from "@/lib/wishlist";
 import { cn } from "@/lib/utils";
 
 export function SearchDialog() {
-  const open = useCart((s) => s.searchOpen);
-  const setOpen = useCart((s) => s.setSearchOpen);
+  const open = useWishlist((s) => s.searchOpen);
+  const setOpen = useWishlist((s) => s.setSearchOpen);
   const [q, setQ] = useState("");
-  const results = useMemo(() => searchProducts(q), [q]);
+  const [comics, setComics] = useState<Comic[] | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    listCatalog()
+      .then(setComics)
+      .catch(() => setComics([]));
+  }, [open]);
 
   if (!open) return null;
+  const results = search(comics ?? [], q);
 
   return (
     <div className="fixed inset-0 z-50">
@@ -27,7 +36,7 @@ export function SearchDialog() {
         role="dialog"
         aria-modal="true"
         aria-label="Search"
-        className="absolute inset-x-4 top-8 mx-auto w-full max-w-xl rounded-md bg-surface p-4 shadow-[var(--shadow-border-hover)] md:p-5"
+        className="absolute inset-x-4 top-8 mx-auto max-w-xl rounded-md bg-surface p-4 shadow-[var(--shadow-border-hover)] md:p-5"
       >
         <div className="flex items-center gap-2">
           <Search className="size-5 text-muted" />
@@ -35,7 +44,7 @@ export function SearchDialog() {
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search a title…"
+            placeholder="Title, writer, artist…"
             className="border-0 bg-transparent shadow-none focus-visible:shadow-none"
           />
           <button
@@ -48,29 +57,30 @@ export function SearchDialog() {
           </button>
         </div>
         <div className={cn("mt-2 max-h-96 overflow-y-auto", q && "border-t border-line pt-2")}>
-          {q && results.length === 0 ? (
+          {q && comics && results.length === 0 ? (
             <p className="px-2 py-6 text-sm text-muted">Nothing found for “{q}”.</p>
           ) : null}
-          {results.map((p) => (
-            <Link
-              key={p.slug}
-              to="/product/$slug"
-              params={{ slug: p.slug }}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-sm px-2 py-2 hover:bg-ink/5"
-            >
-              <img
-                src={p.image}
-                alt=""
-                className="size-14 rounded-sm object-cover outline outline-1 -outline-offset-1 outline-ink/10"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{p.name}</p>
-                <p className="truncate text-sm text-muted">{p.tagline}</p>
-              </div>
-              <p className="text-sm tabular-nums">{formatMoney(p.price)}</p>
-            </Link>
-          ))}
+          {results.map((c) => {
+            const cover = c.media.find((m) => m.kind === "image");
+            return (
+              <Link
+                key={c.id}
+                to="/comic/$id"
+                params={{ id: c.id }}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-sm px-2 py-2 hover:bg-ink/5"
+              >
+                <div className="size-14 shrink-0 overflow-hidden rounded-sm bg-paper">
+                  {cover && <img src={cover.url} alt="" className="size-full object-cover" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{c.title}</p>
+                  <p className="truncate text-sm text-muted">{c.writers.join(", ")}</p>
+                </div>
+                <p className="text-sm tabular-nums">{formatPrice(c.priceCents)}</p>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </div>

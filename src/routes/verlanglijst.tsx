@@ -1,20 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ComicGrid } from "@/components/comic-card";
 import { SiteShell } from "@/components/site-shell";
-import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/lib/cart";
-import { getProduct } from "@/lib/products";
+import { listCatalog } from "@/lib/comics/catalog-api";
+import { useWishlist } from "@/lib/wishlist";
 
 export const Route = createFileRoute("/verlanglijst")({
+  loader: () => listCatalog(),
   component: WishlistPage,
 });
 
 function WishlistPage() {
-  const wishlist = useCart((s) => s.wishlist);
-  const hydrated = useCart((s) => s.hydrated);
-  const items = hydrated
-    ? wishlist.map((slug) => getProduct(slug)).filter((p) => p !== undefined)
-    : [];
+  const comics = Route.useLoaderData();
+  const wishlist = useWishlist((s) => s.wishlist);
+  const hydrated = useWishlist((s) => s.hydrated);
+  const items = hydrated ? comics.filter((c) => wishlist.includes(c.id)) : [];
 
   return (
     <SiteShell>
@@ -31,10 +31,8 @@ function WishlistPage() {
             </Button>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-6">
-            {items.map((p) => (
-              <ProductCard key={p.slug} product={p} />
-            ))}
+          <div className="mt-10">
+            <ComicGrid comics={items} />
           </div>
         )}
       </main>

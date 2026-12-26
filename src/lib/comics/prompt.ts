@@ -15,7 +15,12 @@ Rules:
 - Condition: pick one of: {{CONDITIONS}}. Judge only what the photos show. When in doubt, choose the lower grade.
 - Weight: pick one of: {{WEIGHTS}} (an estimate based on format and page count is fine).
 - Price EUR: one number only, a realistic asking price for a second-hand copy in this condition in Belgium or the Netherlands.
-- Description: 3 to 6 sentences for buyers: what the story is, why it is worth reading or collecting, and any visible flaws. Write it yourself, do not copy publisher or shop texts. No hype.
+- Year: one year, or a range for a set, such as 1988-1990.
+- Description: English, 80 to 130 words, three short paragraphs without headings or labels, following the first three steps of AIDA:
+  1. Attention: one or two sentences that hook a collector with the most interesting true thing about this book.
+  2. Interest: what is in it (issues collected, creators, story) and why that matters.
+  3. Desire: why this particular copy is worth owning: edition, condition, what the photos show, including flaws.
+  Use only facts you could confirm. Never write "rare", "limited", "first" or a print run unless you can name the source. No invented urgency, no "add to cart". Write it yourself, do not copy publisher or shop texts.
 
 Answer with exactly this block, inside a code block, in this order:
 
@@ -81,7 +86,9 @@ export function parseAnswer(answer: string): ImportRow | null {
       if (values.size) break;
       continue;
     }
-    const match = FIELD_LINE.exec(line.replace(/^(?:[-*•]|\d+\.)\s+/, ""));
+    let match = FIELD_LINE.exec(line.replace(/^(?:[-*•]|\d+\.)\s+/, ""));
+    // Description is the last field: "Condition: ..." inside it is just text.
+    if (field === "Description" && match && match[1].toLowerCase() !== "title") match = null;
     if (match) {
       const name = FIELDS.find((f) => f.toLowerCase() === match[1].toLowerCase())!;
       // A second "Title:" means a second comic: keep the first one.

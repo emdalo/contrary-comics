@@ -10,9 +10,11 @@ import { Input } from "@/components/ui/input";
 import { getOptions, getUploadStatus, saveComic } from "@/lib/comics/api";
 import { parsePrice, type ImportRow } from "@/lib/comics/import";
 import {
+  SALE_SITES,
   STATUSES,
   STATUS_LABELS,
   WEIGHTS,
+  isWebUrl,
   type ComicInput,
   type Options,
   type Status,
@@ -76,6 +78,14 @@ export function ComicForm({
     const priceCents = parsePrice(price);
     if (!title) return setError("Title is required.");
     if (priceCents === undefined) return setError("Price is not a number, for example 12,50.");
+    const saleLinks = Object.fromEntries(
+      Object.entries(comic.saleLinks)
+        .map(([site, url]) => [site, url.trim()])
+        .filter(([, url]) => url),
+    );
+    if (!Object.values(saleLinks).every((url) => isWebUrl(String(url)))) {
+      return setError("A sales link must start with https://");
+    }
     setSaving(true);
     setError("");
     try {
@@ -88,6 +98,7 @@ export function ComicForm({
             titleHtml: titleEditor?.getHTML() ?? "",
             descriptionHtml: descriptionEditor?.isEmpty ? "" : (descriptionEditor?.getHTML() ?? ""),
             priceCents,
+            saleLinks,
           },
         },
       });
@@ -106,7 +117,7 @@ export function ComicForm({
       ...c,
       series: found.series || c.series,
       issue: found.issue || c.issue,
-      year: found.year ?? c.year,
+      year: found.year || c.year,
       format: found.format ? same("format", found.format) : c.format,
       publisher: found.publisher ? same("publisher", found.publisher) : c.publisher,
       condition: found.condition ? same("condition", found.condition) : c.condition,
@@ -168,9 +179,9 @@ export function ComicForm({
         <Field label="Year">
           <Input
             aria-label="Year"
-            inputMode="numeric"
-            value={comic.year ?? ""}
-            onChange={(e) => set("year", whole(e.target.value))}
+            value={comic.year}
+            placeholder="1989 or 1988-1990"
+            onChange={(e) => set("year", e.target.value)}
           />
         </Field>
       </div>
@@ -256,6 +267,36 @@ export function ComicForm({
           </select>
         </Field>
       </div>
+
+      <fieldset className="space-y-2 rounded-md border border-line p-3">
+        <legend className="px-1 text-sm font-bold">Also for sale on</legend>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {SALE_SITES.map((site) => (
+            <label key={site.id} className="flex min-h-10 items-center gap-2">
+              <input
+                type="checkbox"
+                checked={site.id in comic.saleLinks}
+                onChange={(e) => {
+                  const next = { ...comic.saleLinks };
+                  if (e.target.checked) next[site.id] = "";
+                  else delete next[site.id];
+                  set("saleLinks", next);
+                }}
+              />
+              {site.label}
+            </label>
+          ))}
+        </div>
+        {SALE_SITES.filter((site) => site.id in comic.saleLinks).map((site) => (
+          <Input
+            key={site.id}
+            aria-label={`${site.label} link`}
+            placeholder={`Link to your listing on ${site.label}`}
+            value={comic.saleLinks[site.id]}
+            onChange={(e) => set("saleLinks", { ...comic.saleLinks, [site.id]: e.target.value })}
+          />
+        ))}
+      </fieldset>
 
       <Field label="Description">
         <EditorContent editor={descriptionEditor} />

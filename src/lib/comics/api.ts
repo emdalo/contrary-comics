@@ -9,12 +9,14 @@ const name = z.string().trim().max(200);
 const names = z.array(name.min(1)).max(50);
 const whole = z.number().int().min(0).max(100_000_000).nullable();
 
+const saleUrl = z.url({ protocol: /^https?$/ }).max(2000).optional();
+
 const comicSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(300),
   titleHtml: z.string().max(3000),
   series: name,
   issue: name,
-  year: whole,
+  year: name,
   format: name,
   publisher: name,
   writers: names,
@@ -31,6 +33,12 @@ const comicSchema = z.object({
       z.object({ url: z.url({ protocol: /^https?$/ }), kind: z.enum(["image", "video", "link"]) }),
     )
     .max(500),
+  saleLinks: z.object({
+    vinted: saleUrl,
+    "2dehands": saleUrl,
+    marktplaats: saleUrl,
+    ebay: saleUrl,
+  }),
 });
 
 const idSchema = z.object({ id: z.string().min(1).max(64) });
@@ -42,7 +50,7 @@ async function db() {
 
 const columns = `"id", "title", "titleHtml", "series", "issue", "year", "format", "publisher",
   "writers", "artists", "condition", "status", "priceCents", "pages", "weight", "tags",
-  "descriptionHtml", "media", "createdAt"::text as "createdAt"`;
+  "descriptionHtml", "media", "saleLinks", "createdAt"::text as "createdAt"`;
 
 async function readOptions(): Promise<Options> {
   const sql = await db();
@@ -105,12 +113,13 @@ const fields = [
   "tags",
   "descriptionHtml",
   "media",
+  "saleLinks",
 ];
 const list = fields.map((f) => `"${f}"`).join(", ");
 const types = `"id" text, "title" text, "titleHtml" text, "series" text, "issue" text,
-  "year" int, "format" text, "publisher" text, "writers" jsonb, "artists" jsonb,
+  "year" text, "format" text, "publisher" text, "writers" jsonb, "artists" jsonb,
   "condition" text, "status" text, "priceCents" int, "pages" int, "weight" text,
-  "tags" jsonb, "descriptionHtml" text, "media" jsonb`;
+  "tags" jsonb, "descriptionHtml" text, "media" jsonb, "saleLinks" jsonb`;
 
 /** One statement, so a bulk import is all or nothing. */
 async function insert(comics: (ComicInput & { id: string })[]) {

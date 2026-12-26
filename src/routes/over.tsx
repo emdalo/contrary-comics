@@ -54,8 +54,8 @@ function AboutPage() {
             <div className="lift rounded-md bg-surface p-6">
               <p className="font-display text-xl font-bold text-teal">Shipping</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Packed in paper. Benelux in 2–5 working days. Free from €75.
-                Returns within 14 days, unopened.
+                Ships from Belgium, carefully packed. Reserve by email and we agree on payment and
+                shipping.
               </p>
             </div>
             <div className="lift rounded-md bg-surface p-6">
@@ -71,7 +71,7 @@ function AboutPage() {
         <section className="mx-auto max-w-6xl px-4 py-16 text-center md:py-24">
           <h2 className="font-display text-3xl font-extrabold">The Collection</h2>
           <p className="mx-auto mt-3 max-w-md text-muted">
-            Twelve titles. Hardcovers, trade paperbacks, single issues and graphic novels.
+            Hardcovers, sets, single issues and graphic novels.
           </p>
           <Button className="mt-8" asChild>
             <Link to="/winkel">Discover the collection</Link>
