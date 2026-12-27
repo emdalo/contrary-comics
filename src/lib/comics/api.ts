@@ -30,6 +30,7 @@ const comicSchema = z.object({
   series: name,
   issue: name,
   year: name,
+  isbn: name,
   format: name,
   publisher: name,
   writers: names,
@@ -61,7 +62,7 @@ async function db() {
   return getSql();
 }
 
-const columns = `"id", "title", "titleHtml", "series", "issue", "year", "format", "publisher",
+const columns = `"id", "title", "titleHtml", "series", "issue", "year", "isbn", "format", "publisher",
   "writers", "artists", "condition", "status", "priceCents", "pages", "weight", "tags",
   "descriptionHtml", "media", "saleLinks", "createdAt"::text as "createdAt"`;
 
@@ -114,6 +115,7 @@ const fields = [
   "series",
   "issue",
   "year",
+  "isbn",
   "format",
   "publisher",
   "writers",
@@ -130,7 +132,7 @@ const fields = [
 ];
 const list = fields.map((f) => `"${f}"`).join(", ");
 const types = `"id" text, "title" text, "titleHtml" text, "series" text, "issue" text,
-  "year" text, "format" text, "publisher" text, "writers" jsonb, "artists" jsonb,
+  "year" text, "isbn" text, "format" text, "publisher" text, "writers" jsonb, "artists" jsonb,
   "condition" text, "status" text, "priceCents" int, "pages" int, "weight" text,
   "tags" jsonb, "descriptionHtml" text, "media" jsonb, "saleLinks" jsonb`;
 

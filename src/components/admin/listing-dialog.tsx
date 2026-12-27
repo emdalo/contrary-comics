@@ -197,6 +197,7 @@ export function ListingDialog({
         )}
         {fixed("Condition", comic.condition)}
         {fixed("Year", comic.year)}
+        {fixed("ISBN", comic.isbn)}
         {box(
           "Weight",
           weight,

@@ -45,6 +45,8 @@ export type ComicInput = {
   issue: string;
   /** One year, or a range for a set: "1988-1990". */
   year: string;
+  /** Only books carry one; single issues usually do not. */
+  isbn: string;
   format: string;
   publisher: string;
   writers: string[];
@@ -68,6 +70,7 @@ export const EMPTY_COMIC: ComicInput = {
   series: "",
   issue: "",
   year: "",
+  isbn: "",
   format: "",
   publisher: "",
   writers: [],

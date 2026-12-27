@@ -29,6 +29,7 @@ export function exportTable(comics: Comic[]): (string | number | null)[][] {
     c.series,
     c.issue,
     c.year,
+    c.isbn,
     c.format,
     c.publisher,
     c.writers.join("; "),

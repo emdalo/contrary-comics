@@ -25,7 +25,8 @@ export function matchPhotos(refs: string[], files: string[]) {
     let hits = all.filter((f) => f.name === wanted || stem(f.name) === wanted);
     if (!hits.length) {
       hits = all.filter(
-        (f) => f.name.startsWith(wanted) && /^[-_ .(]+\d+\)?$/.test(stem(f.name).slice(wanted.length)),
+        (f) =>
+          f.name.startsWith(wanted) && /^[-_ .(]+\d+\)?$/.test(stem(f.name).slice(wanted.length)),
       );
     }
     if (!hits.length) missing.push(ref);
