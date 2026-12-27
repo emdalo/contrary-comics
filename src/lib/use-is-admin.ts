@@ -21,5 +21,17 @@ export function useIsAdmin(): boolean {
     };
   }, [userId]);
 
-  return Boolean(userId) && adminId === userId;
+  const isAdmin = Boolean(userId) && adminId === userId;
+
+  // A device that has been signed in as admin no longer counts in the statistics.
+  useEffect(() => {
+    if (!isAdmin) return;
+    try {
+      localStorage.setItem("umami.disabled", "1");
+    } catch {
+      // Storage blocked: this visit is simply counted.
+    }
+  }, [isAdmin]);
+
+  return isAdmin;
 }

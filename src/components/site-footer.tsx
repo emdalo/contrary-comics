@@ -30,6 +30,11 @@ export function SiteFooter() {
                 About Us
               </Link>
             </li>
+            <li>
+              <Link to="/privacy" className="text-teal hover:text-forest">
+                Privacy
+              </Link>
+            </li>
           </ul>
         </div>
         <div>
