@@ -14,8 +14,8 @@ const sections = [
   ],
   ["Wishlist", "Your wishlist is stored in your own browser."],
   [
-    "Other services",
-    "Fonts are loaded from Google Fonts, so Google receives your IP address. Buttons to Vinted, 2dehands, Marktplaats or eBay take you to those sites, which have their own privacy rules.",
+    "Other sites",
+    "Buttons to Vinted, 2dehands, Marktplaats or eBay take you to those sites, which have their own privacy rules.",
   ],
 ] as const;
 
