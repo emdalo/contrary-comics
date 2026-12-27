@@ -4,6 +4,7 @@ import {
   decodeCsv,
   guessDelimiter,
   parsePrice,
+  additionsFor,
   parseTable,
   parseWeight,
   parseYear,
@@ -96,4 +97,18 @@ test("sales links come from their own columns", () => {
   ]);
   assert.deepEqual(rows[0].comic.saleLinks, { vinted: "https://www.vinted.be/items/1" });
   assert.equal(rows[0].errors.length, 1);
+});
+
+test("a saved comic only gets what it lacks", () => {
+  const [row] = parseTable([
+    ["Title", "Vinted", "eBay", "Photo/Video links"],
+    ["Akira", "https://vinted.be/items/1", "", "akira"],
+  ]).rows;
+  const saved = { media: [], saleLinks: {} };
+  assert.deepEqual(additionsFor(row, saved), { photos: true, links: ["Vinted"] });
+  const done = {
+    media: [{ url: "https://x.test/a.jpg", kind: "image" }],
+    saleLinks: { vinted: "https://vinted.be/items/1", ebay: "https://ebay.be/2" },
+  };
+  assert.deepEqual(additionsFor(row, done), { photos: false, links: [] });
 });

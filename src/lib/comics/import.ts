@@ -189,3 +189,18 @@ export function guessDelimiter(csv: string): string {
   const count = (d: string) => firstLine.split(d).length - 1;
   return [";", ",", "\t"].sort((a, b) => count(b) - count(a))[0];
 }
+
+/** What a row can still add to a comic that is already saved. */
+export function additionsFor(
+  row: ImportRow,
+  saved: Pick<ComicInput, "media" | "saleLinks">,
+): { photos: boolean; links: string[] } {
+  return {
+    // Photos only go to a comic that has none, so a second import cannot double them.
+    photos: !saved.media.length && (row.photos.length > 0 || row.comic.media.length > 0),
+    links: SALE_SITES.filter((site) => {
+      const url = row.comic.saleLinks[site.id];
+      return url && url !== saved.saleLinks[site.id];
+    }).map((site) => site.label),
+  };
+}
