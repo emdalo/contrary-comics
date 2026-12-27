@@ -184,6 +184,29 @@ export const importComics = createServerFn({ method: "POST" })
     return { count: data.comics.length };
   });
 
+/** Give photos to comics that have none yet. Comics that already have some stay as they are. */
+export const addPhotos = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(
+    z.object({
+      comics: z
+        .array(idSchema.extend({ media: comicSchema.shape.media.min(1) }))
+        .min(1)
+        .max(1000),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const sql = await db();
+    const rows = await sql.query(
+      `update "comic" set "media" = x."media", "updatedAt" = now()
+       from jsonb_to_recordset($1::jsonb) as x("id" text, "media" jsonb)
+       where "comic"."id" = x."id" and jsonb_array_length("comic"."media") = 0
+       returning "comic"."id"`,
+      [JSON.stringify(data.comics)],
+    );
+    return { count: rows.length };
+  });
+
 export const setStatus = createServerFn({ method: "POST" })
   .middleware([adminMiddleware])
   .validator(idSchema.extend({ status: z.enum(STATUSES) }))
