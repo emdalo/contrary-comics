@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { selectClass } from "@/components/admin/fields";
 import { Input } from "@/components/ui/input";
-import { listComics, setStatus } from "@/lib/comics/api";
+import { countOldPhotos, listComics, moveOldPhotos, setStatus } from "@/lib/comics/api";
 import { STATUSES, STATUS_LABELS, formatPrice, type Comic, type Status } from "@/lib/comics/model";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +28,33 @@ function ComicList() {
       .then(setComics)
       .catch(() => setError("Could not load the comics."));
   }, []);
+
+  const [oldPhotos, setOldPhotos] = useState(0);
+  const [moving, setMoving] = useState(false);
+
+  useEffect(() => {
+    countOldPhotos()
+      .then(({ count }) => setOldPhotos(count))
+      .catch(() => {});
+  }, []);
+
+  async function move() {
+    setMoving(true);
+    setError("");
+    try {
+      let left = oldPhotos;
+      while (left > 0) {
+        const result = await moveOldPhotos();
+        if (result.left >= left) throw new Error("no progress");
+        left = result.left;
+        setOldPhotos(left);
+      }
+      setComics(await listComics());
+    } catch {
+      setError("Could not move all photos. Nothing was deleted; try again.");
+    }
+    setMoving(false);
+  }
 
   if (error && !comics) return <p className="mt-6 text-danger">{error}</p>;
   if (!comics) return <p className="mt-6 text-muted">Loading…</p>;
@@ -79,6 +106,19 @@ function ComicList() {
         </select>
       </div>
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+      {oldPhotos > 0 && (
+        <p className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+          {oldPhotos} photos are still in the old storage.
+          <button
+            type="button"
+            className="font-bold text-teal hover:text-forest disabled:opacity-50"
+            disabled={moving}
+            onClick={move}
+          >
+            {moving ? "Moving…" : "Move them to Cloudinary"}
+          </button>
+        </p>
+      )}
       <p className="mt-4 text-xs text-subtle">
         {shown.length} of {comics.length}
       </p>

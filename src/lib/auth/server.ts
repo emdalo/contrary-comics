@@ -22,17 +22,25 @@ const env = (key: string): string | undefined => {
   return value ? value : undefined;
 };
 
+/** Filled in by vite.config.ts when Netlify builds the site. */
+declare const __NETLIFY__: { context: string; hosts: string[] } | null;
+
 const onVercel = Boolean(env("VERCEL"));
-const isVercelPreview = env("VERCEL_ENV") === "preview";
+const isHosted = onVercel || __NETLIFY__ !== null;
+const isPreview =
+  env("VERCEL_ENV") === "preview" ||
+  (__NETLIFY__ !== null && __NETLIFY__.context !== "production");
 const databaseUrl = env("DATABASE_URL");
 
 // A preview deployment has its own address and, with the Neon integration, its
 // own copy of the database. Trust exactly that address, and only on previews.
-const previewHosts: string[] = isVercelPreview
-  ? [env("VERCEL_URL"), env("VERCEL_BRANCH_URL")].filter((h): h is string => Boolean(h))
-  : [];
+const previewHosts: string[] =
+  env("VERCEL_ENV") === "preview"
+    ? [env("VERCEL_URL"), env("VERCEL_BRANCH_URL")].filter((h): h is string => Boolean(h))
+    : // Also the *.netlify.app address of production, to test before the domain moves.
+      (__NETLIFY__?.hosts ?? []);
 const productionHosts = ["www.contrarycomics.com", "contrarycomics.com"];
-const localHosts = onVercel
+const localHosts = isHosted
   ? []
   : ["localhost:8080", "127.0.0.1:8080", "[::1]:8080", "localhost:5173", "127.0.0.1:5173"];
 
@@ -54,10 +62,10 @@ function authSecret(): string {
   if (configured) return configured;
   // Previews have no secret of their own: derive one from the preview's database
   // address (itself a secret), so every server instance signs with the same key.
-  if (isVercelPreview && databaseUrl) {
+  if (isPreview && databaseUrl) {
     return createHash("sha256").update(`preview-auth:${databaseUrl}`).digest("hex");
   }
-  if (onVercel) throw new Error("BETTER_AUTH_SECRET is missing");
+  if (isHosted) throw new Error("BETTER_AUTH_SECRET is missing");
   // Local development: stable for as long as the process runs.
   const ref = globalThis as typeof globalThis & { __devAuthSecret__?: string };
   ref.__devAuthSecret__ ??= randomBytes(32).toString("hex");

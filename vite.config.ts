@@ -32,15 +32,30 @@ function pgliteBootstrapPlugin(): Plugin {
   };
 }
 
+// Netlify's addresses and deploy kind are only known while building, so they are
+// written into the server code then. `null` everywhere else.
+const netlify =
+  process.env.NETLIFY === "true"
+    ? {
+        context: process.env.CONTEXT ?? "production",
+        hosts: [process.env.URL, process.env.DEPLOY_PRIME_URL, process.env.DEPLOY_URL]
+          .filter((url): url is string => Boolean(url))
+          .map((url) => new URL(url).host),
+      }
+    : null;
+
 export default defineConfig(({ command, isPreview }) => ({
   // Windows often reserves port 8080.
   server: { port: process.platform === "win32" ? 5173 : 8080 },
   resolve: { tsconfigPaths: true },
+  define: { __NETLIFY__: JSON.stringify(netlify) },
   plugins: [
     pgliteBootstrapPlugin(),
     tailwindcss(),
     tanstackStart(),
-    ...(command === "build" || isPreview ? [nitro({ preset: "vercel" })] : []),
+    ...(command === "build" || isPreview
+      ? [nitro({ preset: netlify ? "netlify" : "vercel" })]
+      : []),
     viteReact(),
   ],
 }));

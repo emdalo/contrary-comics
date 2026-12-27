@@ -277,3 +277,56 @@ export const savePrompt = createServerFn({ method: "POST" })
         on conflict ("key") do update set "value" = excluded."value", "updatedAt" = now()`;
     }
   });
+
+/** Addresses of photos that are still in Vercel Blob. */
+const OLD_STORAGE = ".blob.vercel-storage.com/";
+
+async function withOldPhotos() {
+  const sql = await db();
+  return sql.query<{ id: string; media: Comic["media"] }>(
+    `select "id", "media" from "comic" where "media"::text like $1`,
+    [`%${OLD_STORAGE}%`],
+  );
+}
+
+/** How many photos can be moved to Cloudinary; 0 while it is not configured. */
+export const countOldPhotos = createServerFn({ method: "GET" })
+  .middleware([adminMiddleware])
+  .handler(async () => {
+    const { cloudinary } = await import("./cloudinary.server");
+    if (!cloudinary()) return { count: 0 };
+    const rows = await withOldPhotos();
+    const old = rows.flatMap((r) => r.media.filter((m) => m.url.includes(OLD_STORAGE)));
+    return { count: old.length };
+  });
+
+/**
+ * Copy a few photos to Cloudinary and point the comics at the copies. The
+ * originals are not deleted. Call again until `left` is 0: one call must stay
+ * well within the host's time limit.
+ */
+export const moveOldPhotos = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .handler(async () => {
+    const { cloudinary, copyFromUrl } = await import("./cloudinary.server");
+    const config = cloudinary();
+    if (!config) throw new Error("CLOUDINARY_URL is not set");
+    const sql = await db();
+    let budget = 8;
+    for (const row of await withOldPhotos()) {
+      if (!budget) break;
+      const media = [...row.media];
+      for (const [at, item] of media.entries()) {
+        if (!budget || !item.url.includes(OLD_STORAGE)) continue;
+        media[at] = { ...item, url: await copyFromUrl(config, item.url) };
+        budget--;
+      }
+      await sql.query(`update "comic" set "media" = $1::jsonb, "updatedAt" = now() where "id" = $2`, [
+        JSON.stringify(media),
+        row.id,
+      ]);
+    }
+    const rows = await withOldPhotos();
+    const left = rows.flatMap((r) => r.media.filter((m) => m.url.includes(OLD_STORAGE))).length;
+    return { left };
+  });

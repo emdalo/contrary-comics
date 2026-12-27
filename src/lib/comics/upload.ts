@@ -1,4 +1,4 @@
-/** Upload one photo or video from the browser to Vercel Blob. */
+/** Upload one photo or video from the browser to the shop's photo storage. */
 import { upload } from "@vercel/blob/client";
 import { MAX_UPLOAD_MB, type Media } from "./model";
 
@@ -33,10 +33,32 @@ export async function uploadMedia(original: File): Promise<Media> {
       `${size} MB is too big (maximum ${MAX_UPLOAD_MB} MB). Put long videos on YouTube and paste the link.`,
     );
   }
-  const blob = await upload(`comics/${file.name.replace(/[^\w.-]+/g, "-")}`, file, {
-    access: "public",
-    handleUploadUrl: "/api/admin/media",
-    multipart: file.size > 20 * 1024 * 1024,
-  });
-  return { url: blob.url, kind: file.type.startsWith("video/") ? "video" : "image" };
+  return { url: await store(file), kind: file.type.startsWith("video/") ? "video" : "image" };
+}
+
+type Permit = { url: string; fields: Record<string, string> };
+
+async function store(file: File): Promise<string> {
+  const response = await fetch("/api/admin/media");
+  if (!response.ok) throw new Error(`${file.name}: not allowed to upload. Sign in again.`);
+  const { cloudinary } = (await response.json()) as { cloudinary: Permit | null };
+
+  if (!cloudinary) {
+    const blob = await upload(`comics/${file.name.replace(/[^\w.-]+/g, "-")}`, file, {
+      access: "public",
+      handleUploadUrl: "/api/admin/media",
+      multipart: file.size > 20 * 1024 * 1024,
+    });
+    return blob.url;
+  }
+
+  const form = new FormData();
+  for (const [key, value] of Object.entries(cloudinary.fields)) form.set(key, value);
+  form.set("file", file);
+  const sent = await fetch(cloudinary.url, { method: "POST", body: form });
+  const body = (await sent.json()) as { secure_url?: string; error?: { message?: string } };
+  if (!sent.ok || !body.secure_url) {
+    throw new Error(`${file.name}: ${body.error?.message ?? "upload failed"}`);
+  }
+  return body.secure_url;
 }
