@@ -6,6 +6,7 @@ import {
   WEIGHTS,
   isWebUrl,
   mediaKind,
+  publicLink,
   textToHtml,
   escapeHtml,
   type ComicInput,
@@ -139,7 +140,7 @@ export function parseTable(table: unknown[][]): ImportResult {
 
     const saleLinks: SaleLinks = {};
     for (const site of SALE_SITES) {
-      const url = text(site.label);
+      const url = publicLink(text(site.label));
       if (!url) continue;
       if (isWebUrl(url)) saleLinks[site.id] = url;
       else errors.push(`${site.label}: not a web link "${url}"`);

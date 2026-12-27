@@ -1,7 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { adminMiddleware } from "@/lib/auth/admin-middleware";
-import { STATUSES, type Comic, type ComicInput, type OptionKind, type Options } from "./model";
+import {
+  STATUSES,
+  publicLink,
+  type Comic,
+  type ComicInput,
+  type OptionKind,
+  type Options,
+} from "./model";
 
 /** Every function here is admin-only: the check runs on the server, for each call. */
 
@@ -12,6 +19,7 @@ const whole = z.number().int().min(0).max(100_000_000).nullable();
 const saleUrl = z
   .url({ protocol: /^https?$/ })
   .max(2000)
+  .transform(publicLink)
   .optional();
 
 const comicSchema = z.object({
