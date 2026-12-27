@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OverRouteImport } from './routes/over'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as VerlanglijstRouteImport } from './routes/verlanglijst'
 import { Route as WinkelRouteImport } from './routes/winkel'
 import { Route as ComicIdRouteImport } from './routes/comic.$id'
@@ -41,6 +42,11 @@ const LoginRoute = LoginRouteImport.update({
 const OverRoute = OverRouteImport.update({
   id: '/over',
   path: '/over',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerlanglijstRoute = VerlanglijstRouteImport.update({
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/over': typeof OverRoute
+  '/privacy': typeof PrivacyRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
   '/comic/$id': typeof ComicIdRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/over': typeof OverRoute
+  '/privacy': typeof PrivacyRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
   '/comic/$id': typeof ComicIdRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/over': typeof OverRoute
+  '/privacy': typeof PrivacyRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
   '/comic/$id': typeof ComicIdRoute
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/over'
+    | '/privacy'
     | '/verlanglijst'
     | '/winkel'
     | '/comic/$id'
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/over'
+    | '/privacy'
     | '/verlanglijst'
     | '/winkel'
     | '/comic/$id'
@@ -172,6 +183,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/over'
+    | '/privacy'
     | '/verlanglijst'
     | '/winkel'
     | '/comic/$id'
@@ -188,6 +200,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   LoginRoute: typeof LoginRoute
   OverRoute: typeof OverRoute
+  PrivacyRoute: typeof PrivacyRoute
   VerlanglijstRoute: typeof VerlanglijstRoute
   WinkelRoute: typeof WinkelRoute
   ComicIdRoute: typeof ComicIdRoute
@@ -227,6 +240,13 @@ declare module '@tanstack/react-router' {
       path: '/over'
       fullPath: '/over'
       preLoaderRoute: typeof OverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verlanglijst': {
@@ -300,6 +320,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   LoginRoute: LoginRoute,
   OverRoute: OverRoute,
+  PrivacyRoute: PrivacyRoute,
   VerlanglijstRoute: VerlanglijstRoute,
   WinkelRoute: WinkelRoute,
   ComicIdRoute: ComicIdRoute,

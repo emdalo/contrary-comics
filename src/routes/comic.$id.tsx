@@ -106,11 +106,24 @@ function Detail({ comic }: { comic: Comic }) {
         {comic.status === "available" && (
           <div className="mt-4 flex flex-wrap gap-2">
             <Button asChild>
-              <a href={`mailto:emda.sell@gmail.com?subject=${subject}`}>Reserve by email</a>
+              <a
+                href={`mailto:emda.sell@gmail.com?subject=${subject}`}
+                data-umami-event="reserve-click"
+                data-umami-event-comic={comic.title}
+              >
+                Reserve by email
+              </a>
             </Button>
             {elsewhere.map((site) => (
               <Button key={site.id} variant="outline" asChild>
-                <a href={comic.saleLinks[site.id]} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={comic.saleLinks[site.id]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-umami-event="buy-click"
+                  data-umami-event-shop={site.id}
+                  data-umami-event-comic={comic.title}
+                >
                   Buy on {site.label}
                 </a>
               </Button>

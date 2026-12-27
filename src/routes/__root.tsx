@@ -38,6 +38,13 @@ export const Route = createRootRoute({
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Visitor statistics (cookieless). Only counts on the live domain. */}
+        <script
+          defer
+          src="https://cloud.umami.is/script.js"
+          data-website-id="f9606977-2ee4-46e1-9ad4-e33c1bfa3839"
+          data-domains="www.contrarycomics.com"
+        />
       </head>
       <body className="antialiased">
         <AuthProvider>
