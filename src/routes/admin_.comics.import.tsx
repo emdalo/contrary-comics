@@ -2,9 +2,21 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { Button } from "@/components/ui/button";
-import { getOptions, getUploadStatus, importComics, listComics } from "@/lib/comics/api";
+import {
+  addPhotos,
+  getOptions,
+  getUploadStatus,
+  importComics,
+  listComics,
+} from "@/lib/comics/api";
 import { decodeCsv, guessDelimiter, parseTable, type ImportRow } from "@/lib/comics/import";
-import { STATUS_LABELS, formatPrice, type Media, type Options } from "@/lib/comics/model";
+import {
+  STATUS_LABELS,
+  formatPrice,
+  type Comic,
+  type Media,
+  type Options,
+} from "@/lib/comics/model";
 import { matchPhotos } from "@/lib/comics/photos";
 import { uploadMedia } from "@/lib/comics/upload";
 
@@ -18,7 +30,11 @@ function ImportPage() {
   );
 }
 
-type Row = ImportRow & { notes: string[]; selected: boolean };
+/** `target`: this comic is already saved without photos, so only its photos are added. */
+type Row = ImportRow & { notes: string[]; selected: boolean; target?: string };
+
+const keyOf = (c: { title: string; issue: string; format: string }) =>
+  `${c.title}|${c.issue}|${c.format}`.toLowerCase();
 
 async function readTable(file: File): Promise<unknown[][]> {
   if (/\.xlsx$/i.test(file.name)) {
@@ -34,7 +50,9 @@ async function readTable(file: File): Promise<unknown[][]> {
 }
 
 /** Point out what will be new, and what looks like a double. */
-function annotate(rows: ImportRow[], options: Options, titles: Set<string>): Row[] {
+function annotate(rows: ImportRow[], options: Options, existing: Comic[]): Row[] {
+  const titles = new Set(existing.map(keyOf));
+  const bare = new Map(existing.filter((c) => !c.media.length).map((c) => [keyOf(c), c.id]));
   const known = new Map(
     Object.entries(options).map(([kind, values]) => [
       kind,
@@ -50,11 +68,14 @@ function annotate(rows: ImportRow[], options: Options, titles: Set<string>): Row
     fresh("format", "format", c.format);
     fresh("publisher", "publisher", c.publisher);
     fresh("condition", "condition", c.condition);
-    const key = `${c.title}|${c.issue}|${c.format}`.toLowerCase();
+    const key = keyOf(c);
     const double = titles.has(key);
-    if (double) notes.push("Looks like a double (same title, issue and format)");
+    const target = row.photos.length || c.media.length ? bare.get(key) : undefined;
+    bare.delete(key);
+    if (target) notes.push("Already in your list without photos: only the photos are added");
+    else if (double) notes.push("Looks like a double (same title, issue and format)");
     titles.add(key);
-    return { ...row, notes, selected: !row.errors.length && !double };
+    return { ...row, notes, target, selected: !row.errors.length && (!double || !!target) };
   });
 }
 
@@ -62,13 +83,17 @@ function Importer() {
   const [rows, setRows] = useState<Row[]>([]);
   const [ignored, setIgnored] = useState<string[]>([]);
   const [message, setMessage] = useState("");
-  const [done, setDone] = useState(0);
+  const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [canUpload, setCanUpload] = useState(true);
   const [progress, setProgress] = useState("");
-  const chosen = rows.filter((r) => r.selected);
   const names = files.map((f) => f.name);
+  const chosen = rows.filter(
+    (r) => r.selected && (!r.target || r.comic.media.length || matchPhotos(r.photos, names).found.length),
+  );
+  const fresh = chosen.filter((r) => !r.target);
+  const additions = chosen.filter((r) => r.target);
   const used = new Set(rows.flatMap((r) => matchPhotos(r.photos, names).found));
 
   useEffect(() => {
@@ -79,7 +104,7 @@ function Importer() {
 
   async function open(file: File) {
     setMessage("");
-    setDone(0);
+    setDone("");
     setRows([]);
     setBusy(true);
     try {
@@ -89,10 +114,7 @@ function Importer() {
       if (!result.rows.length) throw new Error("No rows found below the header.");
       if (result.rows.length > 1000) throw new Error("At most 1000 rows per file.");
       const [options, existing] = await Promise.all([getOptions(), listComics()]);
-      const titles = new Set(
-        existing.map((c) => `${c.title}|${c.issue}|${c.format}`.toLowerCase()),
-      );
-      setRows(annotate(result.rows, options, titles));
+      setRows(annotate(result.rows, options, existing));
       setIgnored(result.unknownColumns);
     } catch (e) {
       setMessage((e as Error).message);
@@ -112,19 +134,26 @@ function Importer() {
         uploaded.set(at, await uploadMedia(files[at]));
       }
       setProgress("");
-      const comics = chosen.map((r) => ({
-        ...r.comic,
-        media: [
-          ...matchPhotos(r.photos, names).found.map((at) => uploaded.get(at)!),
-          ...r.comic.media,
-        ],
-      }));
-      const { count } = await importComics({ data: { comics } });
-      setDone(count);
+      const mediaOf = (r: Row) => [
+        ...matchPhotos(r.photos, names).found.map((at) => uploaded.get(at)!),
+        ...r.comic.media,
+      ];
+      const parts: string[] = [];
+      if (fresh.length) {
+        const comics = fresh.map((r) => ({ ...r.comic, media: mediaOf(r) }));
+        const { count } = await importComics({ data: { comics } });
+        parts.push(`${count} comics imported`);
+      }
+      if (additions.length) {
+        const comics = additions.map((r) => ({ id: r.target!, media: mediaOf(r) }));
+        const { count } = await addPhotos({ data: { comics } });
+        parts.push(`photos added to ${count} comics`);
+      }
+      setDone(`${parts.join(", ")}.`);
       setRows([]);
       setFiles([]);
     } catch (e) {
-      setMessage(`Nothing was imported: ${(e as Error).message}`);
+      setMessage(`The import stopped: ${(e as Error).message}`);
     }
     setProgress("");
     setBusy(false);
@@ -185,9 +214,9 @@ function Importer() {
           {message}
         </p>
       )}
-      {done > 0 && (
+      {done && (
         <p role="status" className="text-sm text-teal">
-          {done} comics imported.{" "}
+          {done}{" "}
           <Link to="/admin/comics" className="underline">
             View them
           </Link>
@@ -254,8 +283,20 @@ function Importer() {
               </li>
             ))}
           </ul>
+          {files.length > 0 && used.size === 0 && (
+            <p role="alert" className="text-sm font-bold text-danger">
+              None of your {files.length} photos is named in this spreadsheet. Is the column
+              “Photo/Video links” empty? Choose the spreadsheet that has the photo names.
+            </p>
+          )}
           <Button disabled={busy || !chosen.length} onClick={run}>
-            Import {chosen.length} comic{chosen.length === 1 ? "" : "s"}
+            {[
+              fresh.length && `Import ${fresh.length} comic${fresh.length === 1 ? "" : "s"}`,
+              additions.length &&
+                `Add photos to ${additions.length} comic${additions.length === 1 ? "" : "s"}`,
+            ]
+              .filter(Boolean)
+              .join(" + ") || "Nothing to import"}
           </Button>
         </>
       )}
