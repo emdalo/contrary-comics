@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { selectClass } from "@/components/admin/fields";
+import { ListingDialog } from "@/components/admin/listing-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listComics, setStatus } from "@/lib/comics/api";
@@ -24,6 +25,7 @@ function ComicList() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [error, setError] = useState("");
+  const [listing, setListing] = useState<Comic | null>(null);
 
   useEffect(() => {
     listComics()
@@ -161,6 +163,15 @@ function ComicList() {
                       </option>
                     ))}
                   </select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Listing for ${c.title}`}
+                    onClick={() => setListing(c)}
+                  >
+                    Listing
+                  </Button>
                 </div>
               </div>
             </li>
@@ -168,6 +179,16 @@ function ComicList() {
         })}
         {!shown.length && <li className="p-4 text-sm text-muted">No comics here yet.</li>}
       </ul>
+      {listing && (
+        <ListingDialog
+          comic={listing}
+          onClose={() => setListing(null)}
+          onWeight={(weight) => {
+            setListing({ ...listing, weight });
+            setComics((all) => all!.map((c) => (c.id === listing.id ? { ...c, weight } : c)));
+          }}
+        />
+      )}
     </>
   );
 }
