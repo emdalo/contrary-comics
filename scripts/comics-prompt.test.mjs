@@ -51,3 +51,18 @@ test("field-like lines inside the description stay in the description", () => {
   assert.equal(comic.condition, "");
   assert.equal(comic.descriptionHtml, "<p>Great.</p><p>Condition: see photos.</p>");
 });
+
+test("sales links are read from the answer, in whatever wrapping", () => {
+  const { comic, errors } = parseAnswer(`Title: A
+Vinted: [my listing](https://www.vinted.be/items/1-a__b)
+2dehands: https://www.2dehands.be/seller/view/m123
+Marktplaats: geen
+eBay:
+Description: Text.
+END`);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(comic.saleLinks, {
+    vinted: "https://www.vinted.be/items/1-a__b",
+    "2dehands": "https://link.2dehands.be/m123",
+  });
+});
