@@ -6,21 +6,8 @@ import {
   listingDescription,
   mergeRates,
   parseAmount,
-  shortTitle,
-  TITLE_MAX,
 } from "../src/lib/comics/listing.ts";
 import { WEIGHTS } from "../src/lib/comics/model.ts";
-
-test("a title is cut at a word and fits", () => {
-  assert.equal(shortTitle("Sam and Twitch #1-16"), "Sam and Twitch #1-16");
-  assert.equal(
-    shortTitle("Wolverine: Weapon X Premiere Edition Hardcover (2007) – Barry Windsor-Smith"),
-    "Wolverine: Weapon X Premiere Edition Hardcover (2007)",
-  );
-  assert.ok(shortTitle("x".repeat(90)).length === TITLE_MAX);
-  const exact = "a".repeat(55) + " bbbb cccc";
-  assert.equal(shortTitle(exact), "a".repeat(55) + " bbbb");
-});
 
 test("description keeps its paragraphs", () => {
   assert.equal(

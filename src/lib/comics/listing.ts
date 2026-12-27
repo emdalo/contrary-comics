@@ -5,15 +5,6 @@ import { WEIGHTS } from "./model.ts";
 /** Marktplaats and 2dehands cut titles off here; eBay and Vinted allow more. */
 export const TITLE_MAX = 60;
 
-/** The title, cut at a word so that it fits. */
-export function shortTitle(title: string, max = TITLE_MAX): string {
-  const text = title.trim().replace(/\s+/g, " ");
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max + 1);
-  const space = cut.lastIndexOf(" ");
-  return (space > 0 ? cut.slice(0, space) : text.slice(0, max)).replace(/[\s\-–—:,;(&]+$/, "");
-}
-
 /** The description as plain text, with an empty line between paragraphs. */
 export function listingDescription(html: string): string {
   return htmlToText(html.replace(/<\/(p|ul|ol)>/gi, "$&\u0000"))

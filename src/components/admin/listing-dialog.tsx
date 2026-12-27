@@ -11,7 +11,6 @@ import {
   amount,
   listingDescription,
   parseAmount,
-  shortTitle,
   type Rates,
 } from "@/lib/comics/listing";
 import { WEIGHTS, type Comic } from "@/lib/comics/model";
@@ -31,7 +30,7 @@ export function ListingDialog({
   onWeight: (weight: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [title, setTitle] = useState(() => shortTitle(comic.title));
+  const [title, setTitle] = useState(comic.title);
   const [description, setDescription] = useState(() => listingDescription(comic.descriptionHtml));
   const [weight, setWeightChoice] = useState(comic.weight);
   const [rates, setRates] = useState<Rates | null>(null);
@@ -123,7 +122,7 @@ export function ListingDialog({
       }
     }, "Could not download the photos.");
 
-  const box = (label: string, value: string, children: ReactNode, note?: string) => (
+  const box = (label: string, value: string, children: ReactNode, note?: ReactNode) => (
     <div>
       <div className="mb-1 flex items-end justify-between gap-2">
         <p className="text-xs font-bold uppercase tracking-widest text-teal">{label}</p>
@@ -179,13 +178,12 @@ export function ListingDialog({
         {box(
           "Title",
           title,
-          <Input
-            aria-label="Title"
-            maxLength={TITLE_MAX}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />,
-          `${title.length} / ${TITLE_MAX}`,
+          <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />,
+          title.length > TITLE_MAX ? (
+            <span className="text-danger">{`${title.length} / ${TITLE_MAX}: too long`}</span>
+          ) : (
+            `${title.length} / ${TITLE_MAX}`
+          ),
         )}
         {box(
           "Description",
