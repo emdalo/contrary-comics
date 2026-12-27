@@ -126,6 +126,7 @@ export function ComicForm({
       tags: found.tags.length ? found.tags : c.tags,
       pages: found.pages ?? c.pages,
       weight: found.weight || c.weight,
+      saleLinks: { ...c.saleLinks, ...found.saleLinks },
     }));
     if (found.priceCents != null) setPrice(String(found.priceCents / 100));
     titleEditor?.commands.setContent(found.titleHtml);
