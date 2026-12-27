@@ -1,7 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { adminMiddleware } from "@/lib/auth/admin-middleware";
-import { STATUSES, type Comic, type ComicInput, type OptionKind, type Options } from "./model";
+import {
+  STATUSES,
+  publicLink,
+  type Comic,
+  type ComicInput,
+  type OptionKind,
+  type Options,
+} from "./model";
 
 /** Every function here is admin-only: the check runs on the server, for each call. */
 
@@ -9,7 +16,11 @@ const name = z.string().trim().max(200);
 const names = z.array(name.min(1)).max(50);
 const whole = z.number().int().min(0).max(100_000_000).nullable();
 
-const saleUrl = z.url({ protocol: /^https?$/ }).max(2000).optional();
+const saleUrl = z
+  .url({ protocol: /^https?$/ })
+  .max(2000)
+  .transform(publicLink)
+  .optional();
 
 const comicSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(300),
@@ -184,13 +195,21 @@ export const importComics = createServerFn({ method: "POST" })
     return { count: data.comics.length };
   });
 
-/** Give photos to comics that have none yet. Comics that already have some stay as they are. */
-export const addPhotos = createServerFn({ method: "POST" })
+/**
+ * Add to comics that are already saved. Photos only land on a comic that has none;
+ * a new sales link replaces the old one for that site, other links stay.
+ */
+export const updateComics = createServerFn({ method: "POST" })
   .middleware([adminMiddleware])
   .validator(
     z.object({
       comics: z
-        .array(idSchema.extend({ media: comicSchema.shape.media.min(1) }))
+        .array(
+          idSchema.extend({
+            media: comicSchema.shape.media,
+            saleLinks: comicSchema.shape.saleLinks,
+          }),
+        )
         .min(1)
         .max(1000),
     }),
@@ -198,9 +217,13 @@ export const addPhotos = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const sql = await db();
     const rows = await sql.query(
-      `update "comic" set "media" = x."media", "updatedAt" = now()
-       from jsonb_to_recordset($1::jsonb) as x("id" text, "media" jsonb)
-       where "comic"."id" = x."id" and jsonb_array_length("comic"."media") = 0
+      `update "comic" set
+         "media" = case when jsonb_array_length("comic"."media") = 0
+                        then x."media" else "comic"."media" end,
+         "saleLinks" = "comic"."saleLinks" || x."saleLinks",
+         "updatedAt" = now()
+       from jsonb_to_recordset($1::jsonb) as x("id" text, "media" jsonb, "saleLinks" jsonb)
+       where "comic"."id" = x."id"
        returning "comic"."id"`,
       [JSON.stringify(data.comics)],
     );

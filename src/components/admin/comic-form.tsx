@@ -268,34 +268,26 @@ export function ComicForm({
         </Field>
       </div>
 
-      <fieldset className="space-y-2 rounded-md border border-line p-3">
+      <fieldset className="rounded-md border border-line p-3">
         <legend className="px-1 text-sm font-bold">Also for sale on</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <p className="mb-3 text-xs text-muted">
+          Paste the link to your listing. Leave a box empty if it is not for sale there.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
           {SALE_SITES.map((site) => (
-            <label key={site.id} className="flex min-h-10 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={site.id in comic.saleLinks}
-                onChange={(e) => {
-                  const next = { ...comic.saleLinks };
-                  if (e.target.checked) next[site.id] = "";
-                  else delete next[site.id];
-                  set("saleLinks", next);
-                }}
+            <Field key={site.id} label={site.label}>
+              <Input
+                type="url"
+                aria-label={`${site.label} link`}
+                placeholder="https://…"
+                value={comic.saleLinks[site.id] ?? ""}
+                onChange={(e) =>
+                  set("saleLinks", { ...comic.saleLinks, [site.id]: e.target.value })
+                }
               />
-              {site.label}
-            </label>
+            </Field>
           ))}
         </div>
-        {SALE_SITES.filter((site) => site.id in comic.saleLinks).map((site) => (
-          <Input
-            key={site.id}
-            aria-label={`${site.label} link`}
-            placeholder={`Link to your listing on ${site.label}`}
-            value={comic.saleLinks[site.id]}
-            onChange={(e) => set("saleLinks", { ...comic.saleLinks, [site.id]: e.target.value })}
-          />
-        ))}
       </fieldset>
 
       <Field label="Description">

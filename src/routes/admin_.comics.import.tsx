@@ -3,13 +3,19 @@ import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { Button } from "@/components/ui/button";
 import {
-  addPhotos,
+  updateComics,
   getOptions,
   getUploadStatus,
   importComics,
   listComics,
 } from "@/lib/comics/api";
-import { decodeCsv, guessDelimiter, parseTable, type ImportRow } from "@/lib/comics/import";
+import {
+  decodeCsv,
+  guessDelimiter,
+  additionsFor,
+  parseTable,
+  type ImportRow,
+} from "@/lib/comics/import";
 import {
   STATUS_LABELS,
   formatPrice,
@@ -30,8 +36,9 @@ function ImportPage() {
   );
 }
 
-/** `target`: this comic is already saved without photos, so only its photos are added. */
-type Row = ImportRow & { notes: string[]; selected: boolean; target?: string };
+/** `target`: this comic is already saved; only the listed things are added to it. */
+type Target = { id: string; photos: boolean; links: string[] };
+type Row = ImportRow & { notes: string[]; selected: boolean; target?: Target };
 
 const keyOf = (c: { title: string; issue: string; format: string }) =>
   `${c.title}|${c.issue}|${c.format}`.toLowerCase();
@@ -52,7 +59,10 @@ async function readTable(file: File): Promise<unknown[][]> {
 /** Point out what will be new, and what looks like a double. */
 function annotate(rows: ImportRow[], options: Options, existing: Comic[]): Row[] {
   const titles = new Set(existing.map(keyOf));
-  const bare = new Map(existing.filter((c) => !c.media.length).map((c) => [keyOf(c), c.id]));
+  // With two saved comics of the same name, the one still without photos gets the additions.
+  const saved = new Map(
+    [...existing].sort((a, b) => b.media.length - a.media.length).map((c) => [keyOf(c), c]),
+  );
   const known = new Map(
     Object.entries(options).map(([kind, values]) => [
       kind,
@@ -70,10 +80,15 @@ function annotate(rows: ImportRow[], options: Options, existing: Comic[]): Row[]
     fresh("condition", "condition", c.condition);
     const key = keyOf(c);
     const double = titles.has(key);
-    const target = row.photos.length || c.media.length ? bare.get(key) : undefined;
-    bare.delete(key);
-    if (target) notes.push("Already in your list without photos: only the photos are added");
-    else if (double) notes.push("Looks like a double (same title, issue and format)");
+    const match = saved.get(key);
+    saved.delete(key);
+    const adds = match && additionsFor(row, match);
+    const target =
+      match && adds && (adds.photos || adds.links.length) ? { id: match.id, ...adds } : undefined;
+    if (target) {
+      const what = [target.photos && "the photos", ...target.links.map((l) => `the ${l} link`)];
+      notes.push(`Already in your list: only adds ${what.filter(Boolean).join(", ")}`);
+    } else if (double) notes.push("Looks like a double (same title, issue and format)");
     titles.add(key);
     return { ...row, notes, target, selected: !row.errors.length && (!double || !!target) };
   });
@@ -89,11 +104,19 @@ function Importer() {
   const [canUpload, setCanUpload] = useState(true);
   const [progress, setProgress] = useState("");
   const names = files.map((f) => f.name);
+  const hasPhotos = (r: Row) =>
+    r.comic.media.length > 0 || matchPhotos(r.photos, names).found.length > 0;
   const chosen = rows.filter(
-    (r) => r.selected && (!r.target || r.comic.media.length || matchPhotos(r.photos, names).found.length),
+    (r) => r.selected && (!r.target || r.target.links.length || hasPhotos(r)),
   );
   const fresh = chosen.filter((r) => !r.target);
   const additions = chosen.filter((r) => r.target);
+  const adding = [
+    additions.some((r) => r.target!.photos && hasPhotos(r)) && "photos",
+    additions.some((r) => r.target!.links.length) && "links",
+  ]
+    .filter(Boolean)
+    .join(" and ");
   const used = new Set(rows.flatMap((r) => matchPhotos(r.photos, names).found));
 
   useEffect(() => {
@@ -128,7 +151,8 @@ function Importer() {
     try {
       // Photos first: a comic is only saved when all its photos are online.
       const uploaded = new Map<number, Media>();
-      const wanted = [...new Set(chosen.flatMap((r) => matchPhotos(r.photos, names).found))];
+      const needsPhotos = chosen.filter((r) => !r.target || r.target.photos);
+      const wanted = [...new Set(needsPhotos.flatMap((r) => matchPhotos(r.photos, names).found))];
       for (const [n, at] of wanted.entries()) {
         setProgress(`Uploading photo ${n + 1} of ${wanted.length}…`);
         uploaded.set(at, await uploadMedia(files[at]));
@@ -145,9 +169,13 @@ function Importer() {
         parts.push(`${count} comics imported`);
       }
       if (additions.length) {
-        const comics = additions.map((r) => ({ id: r.target!, media: mediaOf(r) }));
-        const { count } = await addPhotos({ data: { comics } });
-        parts.push(`photos added to ${count} comics`);
+        const comics = additions.map((r) => ({
+          id: r.target!.id,
+          media: r.target!.photos ? mediaOf(r) : [],
+          saleLinks: r.comic.saleLinks,
+        }));
+        const { count } = await updateComics({ data: { comics } });
+        parts.push(`${adding} added to ${count} comics`);
       }
       setDone(`${parts.join(", ")}.`);
       setRows([]);
@@ -176,7 +204,8 @@ function Importer() {
         <p className="font-bold text-ink">Photos</p>
         <p>
           In the column “Photo/Video links”, type a file name (IMG_2041.jpg) or a code: “hellblazer”
-          takes hellblazer-1.jpg, hellblazer-2.jpg and so on. Number 1 is the cover. Web links work too.
+          takes hellblazer-1.jpg, hellblazer-2.jpg and so on. Number 1 is the cover. Web links work
+          too.
         </p>
         <p>Photos are shrunk to 2000 px for you. Choose them here, all at once:</p>
         <input
@@ -293,7 +322,7 @@ function Importer() {
             {[
               fresh.length && `Import ${fresh.length} comic${fresh.length === 1 ? "" : "s"}`,
               additions.length &&
-                `Add photos to ${additions.length} comic${additions.length === 1 ? "" : "s"}`,
+                `Add ${adding} to ${additions.length} comic${additions.length === 1 ? "" : "s"}`,
             ]
               .filter(Boolean)
               .join(" + ") || "Nothing to import"}

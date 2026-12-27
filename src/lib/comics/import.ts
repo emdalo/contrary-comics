@@ -6,6 +6,7 @@ import {
   WEIGHTS,
   isWebUrl,
   mediaKind,
+  publicLink,
   textToHtml,
   escapeHtml,
   type ComicInput,
@@ -139,7 +140,7 @@ export function parseTable(table: unknown[][]): ImportResult {
 
     const saleLinks: SaleLinks = {};
     for (const site of SALE_SITES) {
-      const url = text(site.label);
+      const url = publicLink(text(site.label));
       if (!url) continue;
       if (isWebUrl(url)) saleLinks[site.id] = url;
       else errors.push(`${site.label}: not a web link "${url}"`);
@@ -188,4 +189,19 @@ export function guessDelimiter(csv: string): string {
   const firstLine = csv.split(/\r?\n/, 1)[0];
   const count = (d: string) => firstLine.split(d).length - 1;
   return [";", ",", "\t"].sort((a, b) => count(b) - count(a))[0];
+}
+
+/** What a row can still add to a comic that is already saved. */
+export function additionsFor(
+  row: ImportRow,
+  saved: Pick<ComicInput, "media" | "saleLinks">,
+): { photos: boolean; links: string[] } {
+  return {
+    // Photos only go to a comic that has none, so a second import cannot double them.
+    photos: !saved.media.length && (row.photos.length > 0 || row.comic.media.length > 0),
+    links: SALE_SITES.filter((site) => {
+      const url = row.comic.saleLinks[site.id];
+      return url && url !== saved.saleLinks[site.id];
+    }).map((site) => site.label),
+  };
 }

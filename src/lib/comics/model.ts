@@ -27,6 +27,17 @@ export const SALE_SITES = [
 ] as const;
 export type SaleLinks = Partial<Record<(typeof SALE_SITES)[number]["id"], string>>;
 
+/**
+ * 2dehands and Marktplaats show sellers a "seller/view" address that asks visitors
+ * to log in. Turn it into the public short link of the same listing.
+ */
+export function publicLink(url: string): string {
+  return url.replace(
+    /^https?:\/\/(?:www\.)?(2dehands\.be|marktplaats\.nl)\/seller\/view\/(m\d+).*$/i,
+    "https://link.$1/$2",
+  );
+}
+
 export type ComicInput = {
   title: string;
   titleHtml: string;

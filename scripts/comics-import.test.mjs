@@ -4,11 +4,13 @@ import {
   decodeCsv,
   guessDelimiter,
   parsePrice,
+  additionsFor,
   parseTable,
   parseWeight,
   parseYear,
 } from "../src/lib/comics/import.ts";
 import { matchPhotos } from "../src/lib/comics/photos.ts";
+import { publicLink } from "../src/lib/comics/model.ts";
 
 test("prices in Belgian and English notation", () => {
   assert.equal(parsePrice("12,50"), 1250);
@@ -96,4 +98,31 @@ test("sales links come from their own columns", () => {
   ]);
   assert.deepEqual(rows[0].comic.saleLinks, { vinted: "https://www.vinted.be/items/1" });
   assert.equal(rows[0].errors.length, 1);
+});
+
+test("a saved comic only gets what it lacks", () => {
+  const [row] = parseTable([
+    ["Title", "Vinted", "eBay", "Photo/Video links"],
+    ["Akira", "https://vinted.be/items/1", "", "akira"],
+  ]).rows;
+  const saved = { media: [], saleLinks: {} };
+  assert.deepEqual(additionsFor(row, saved), { photos: true, links: ["Vinted"] });
+  const done = {
+    media: [{ url: "https://x.test/a.jpg", kind: "image" }],
+    saleLinks: { vinted: "https://vinted.be/items/1", ebay: "https://ebay.be/2" },
+  };
+  assert.deepEqual(additionsFor(row, done), { photos: false, links: [] });
+});
+
+test("a seller-only link becomes the public one", () => {
+  assert.equal(
+    publicLink("https://www.2dehands.be/seller/view/m2473230909"),
+    "https://link.2dehands.be/m2473230909",
+  );
+  assert.equal(
+    publicLink("https://www.marktplaats.nl/seller/view/m2479863027"),
+    "https://link.marktplaats.nl/m2479863027",
+  );
+  const other = "https://www.vinted.be/items/1-akira";
+  assert.equal(publicLink(other), other);
 });
