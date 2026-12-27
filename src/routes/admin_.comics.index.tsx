@@ -2,8 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { selectClass } from "@/components/admin/fields";
+import { ListingDialog } from "@/components/admin/listing-dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listComics, setStatus } from "@/lib/comics/api";
+import { exportTable } from "@/lib/comics/export";
 import { STATUSES, STATUS_LABELS, formatPrice, type Comic, type Status } from "@/lib/comics/model";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +25,7 @@ function ComicList() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const [error, setError] = useState("");
+  const [listing, setListing] = useState<Comic | null>(null);
 
   useEffect(() => {
     listComics()
@@ -41,6 +45,28 @@ function ComicList() {
         .toLowerCase()
         .includes(needle),
   );
+
+  async function download() {
+    setError("");
+    try {
+      const { default: writeXlsxFile } = await import("write-excel-file/browser");
+      // Always the latest saved data, and every comic, whatever the search shows.
+      const [header, ...rows] = exportTable(await listComics());
+      const bold = header.map((value) => ({
+        value: String(value),
+        type: String,
+        fontWeight: "bold" as const,
+      }));
+      const data = [bold, ...rows.map((row) => row.map((value) => value ?? undefined))];
+      await writeXlsxFile(data, {
+        columns: header.map((name) => ({ width: String(name) === "Description" ? 60 : 18 })),
+        stickyRowsCount: 1,
+      }).toFile(`contrary-comics-export-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch (e) {
+      console.error(e);
+      setError("Could not make the export.");
+    }
+  }
 
   async function change(id: string, status: Status) {
     setError("");
@@ -79,9 +105,20 @@ function ComicList() {
         </select>
       </div>
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-      <p className="mt-4 text-xs text-subtle">
-        {shown.length} of {comics.length}
-      </p>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <p className="text-xs text-subtle">
+          {shown.length} of {comics.length}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={download}
+          disabled={!comics.length}
+        >
+          Export to Excel
+        </Button>
+      </div>
       <ul className="mt-2 divide-y divide-line rounded-md border border-line">
         {shown.map((c) => {
           const cover = c.media.find((m) => m.kind === "image");
@@ -100,7 +137,12 @@ function ComicList() {
                     {c.title}
                   </Link>
                   <p className="text-xs text-muted">
-                    {[c.format, c.publisher, c.condition, c.issue && (/^\d/.test(c.issue) ? `#${c.issue}` : c.issue)]
+                    {[
+                      c.format,
+                      c.publisher,
+                      c.condition,
+                      c.issue && (/^\d/.test(c.issue) ? `#${c.issue}` : c.issue),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -121,6 +163,15 @@ function ComicList() {
                       </option>
                     ))}
                   </select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Listing for ${c.title}`}
+                    onClick={() => setListing(c)}
+                  >
+                    Listing
+                  </Button>
                 </div>
               </div>
             </li>
@@ -128,6 +179,16 @@ function ComicList() {
         })}
         {!shown.length && <li className="p-4 text-sm text-muted">No comics here yet.</li>}
       </ul>
+      {listing && (
+        <ListingDialog
+          comic={listing}
+          onClose={() => setListing(null)}
+          onWeight={(weight) => {
+            setListing({ ...listing, weight });
+            setComics((all) => all!.map((c) => (c.id === listing.id ? { ...c, weight } : c)));
+          }}
+        />
+      )}
     </>
   );
 }

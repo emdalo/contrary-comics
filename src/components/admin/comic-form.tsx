@@ -118,6 +118,7 @@ export function ComicForm({
       series: found.series || c.series,
       issue: found.issue || c.issue,
       year: found.year || c.year,
+      isbn: found.isbn || c.isbn,
       format: found.format ? same("format", found.format) : c.format,
       publisher: found.publisher ? same("publisher", found.publisher) : c.publisher,
       condition: found.condition ? same("condition", found.condition) : c.condition,
@@ -183,6 +184,13 @@ export function ComicForm({
             value={comic.year}
             placeholder="1989 or 1988-1990"
             onChange={(e) => set("year", e.target.value)}
+          />
+        </Field>
+        <Field label="ISBN" hint="Only if it is printed on the book.">
+          <Input
+            aria-label="ISBN"
+            value={comic.isbn}
+            onChange={(e) => set("isbn", e.target.value)}
           />
         </Field>
       </div>

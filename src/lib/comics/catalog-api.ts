@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Comic } from "./model";
 
-const columns = `"id", "title", "titleHtml", "series", "issue", "year", "format", "publisher",
+const columns = `"id", "title", "titleHtml", "series", "issue", "year", "isbn", "format", "publisher",
   "writers", "artists", "condition", "status", "priceCents", "pages", "weight", "tags",
   "media", "saleLinks", "createdAt"::text as "createdAt"`;
 

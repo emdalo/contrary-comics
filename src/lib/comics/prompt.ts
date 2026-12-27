@@ -13,9 +13,10 @@ Rules:
 - Format: pick one of: {{FORMATS}}
 - Publisher: use one of these if it fits: {{PUBLISHERS}}
 - Condition: pick one of: {{CONDITIONS}}. Judge only what the photos show. When in doubt, choose the lower grade.
-- Weight: pick one of: {{WEIGHTS}} (an estimate based on format and page count is fine).
+- Weight: pick one of: {{WEIGHTS}}. This is the parcel as shipped: the comics plus about 0.4 kg of cardboard packaging (an estimate based on format and page count is fine).
 - Price EUR: one number only, a realistic asking price for a second-hand copy in this condition in Belgium or the Netherlands.
 - Year: one year, or a range for a set, such as 1988-1990.
+- ISBN: only if you can read it in my photos (usually on the back cover or the page with the publishing details). Copy it exactly, never look one up or guess it. Leave it empty otherwise.
 - Vinted, 2dehands, Marktplaats, eBay: only copy links to my own listings that I paste in this chat, each on its own line, exactly as I gave them. Never search for, guess or build a link. No link from me means an empty line. If you can open my listing, take my asking price from it for Price EUR.
 - Description: English, 80 to 130 words, three short paragraphs without headings or labels, following the first three steps of AIDA:
   1. Attention: one or two sentences that hook a collector with the most interesting true thing about this book.
@@ -29,6 +30,7 @@ Title:
 Series:
 Issue:
 Year:
+ISBN:
 Format:
 Publisher:
 Writer:
@@ -64,6 +66,7 @@ const FIELDS = [
   "Series",
   "Issue",
   "Year",
+  "ISBN",
   "Format",
   "Publisher",
   "Writer",

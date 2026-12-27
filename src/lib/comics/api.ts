@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { adminMiddleware } from "@/lib/auth/admin-middleware";
+import { mergeRates } from "./listing";
 import {
   STATUSES,
+  WEIGHTS,
   publicLink,
   type Comic,
   type ComicInput,
@@ -28,6 +30,7 @@ const comicSchema = z.object({
   series: name,
   issue: name,
   year: name,
+  isbn: name,
   format: name,
   publisher: name,
   writers: names,
@@ -59,7 +62,7 @@ async function db() {
   return getSql();
 }
 
-const columns = `"id", "title", "titleHtml", "series", "issue", "year", "format", "publisher",
+const columns = `"id", "title", "titleHtml", "series", "issue", "year", "isbn", "format", "publisher",
   "writers", "artists", "condition", "status", "priceCents", "pages", "weight", "tags",
   "descriptionHtml", "media", "saleLinks", "createdAt"::text as "createdAt"`;
 
@@ -112,6 +115,7 @@ const fields = [
   "series",
   "issue",
   "year",
+  "isbn",
   "format",
   "publisher",
   "writers",
@@ -128,7 +132,7 @@ const fields = [
 ];
 const list = fields.map((f) => `"${f}"`).join(", ");
 const types = `"id" text, "title" text, "titleHtml" text, "series" text, "issue" text,
-  "year" text, "format" text, "publisher" text, "writers" jsonb, "artists" jsonb,
+  "year" text, "isbn" text, "format" text, "publisher" text, "writers" jsonb, "artists" jsonb,
   "condition" text, "status" text, "priceCents" int, "pages" int, "weight" text,
   "tags" jsonb, "descriptionHtml" text, "media" jsonb, "saleLinks" jsonb`;
 
@@ -236,6 +240,42 @@ export const setStatus = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const sql = await db();
     await sql`update "comic" set "status" = ${data.status}, "updatedAt" = now() where "id" = ${data.id}`;
+  });
+
+export const setWeight = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(idSchema.extend({ weight: z.enum(WEIGHTS) }))
+  .handler(async ({ data }) => {
+    const sql = await db();
+    await sql`update "comic" set "weight" = ${data.weight}, "updatedAt" = now() where "id" = ${data.id}`;
+  });
+
+const RATES_KEY = "shipping-rates";
+const cents = z.number().int().min(0).max(999_999).nullable();
+
+export const getShippingRates = createServerFn({ method: "GET" })
+  .middleware([adminMiddleware])
+  .handler(async () => {
+    const sql = await db();
+    const rows = await sql<{ value: string }>`
+      select "value" from "app_setting" where "key" = ${RATES_KEY}`;
+    return mergeRates(rows[0]?.value);
+  });
+
+/** Saves the three rates of one weight class. */
+export const saveShippingRate = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(
+    z.object({ weight: z.enum(WEIGHTS), rate: z.object({ be: cents, nl: cents, eu: cents }) }),
+  )
+  .handler(async ({ data }) => {
+    const sql = await db();
+    const rows = await sql<{ value: string }>`
+      select "value" from "app_setting" where "key" = ${RATES_KEY}`;
+    const value = JSON.stringify({ ...mergeRates(rows[0]?.value), [data.weight]: data.rate });
+    await sql`
+      insert into "app_setting" ("key", "value") values (${RATES_KEY}, ${value})
+      on conflict ("key") do update set "value" = excluded."value", "updatedAt" = now()`;
   });
 
 export const deleteComic = createServerFn({ method: "POST" })
