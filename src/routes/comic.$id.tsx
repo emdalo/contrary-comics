@@ -41,6 +41,8 @@ function Detail({ comic }: { comic: Comic }) {
   const wish = useWishlist((s) => s.wishlist.includes(comic.id));
   const toggleWish = useWishlist((s) => s.toggleWish);
   const current = comic.media[at];
+  // The site cannot know whether the mail was sent, only that the button was used.
+  const [mailedFor, setMailedFor] = useState<string | null>(null);
   const facts = [
     ["Format", comic.format],
     ["Publisher", comic.publisher],
@@ -109,6 +111,7 @@ function Detail({ comic }: { comic: Comic }) {
               <a
                 href={`mailto:emda.sell@gmail.com?subject=${subject}`}
                 data-umami-event="reserve-click"
+                onClick={() => setMailedFor(comic.id)}
                 data-umami-event-comic={comic.title}
               >
                 Reserve by email
@@ -128,6 +131,18 @@ function Detail({ comic }: { comic: Comic }) {
                 </a>
               </Button>
             ))}
+          </div>
+        )}
+        {comic.status === "available" && mailedFor === comic.id && (
+          <div role="status" className="mt-3 rounded-md border border-line bg-surface p-4 text-sm">
+            <p className="text-ink">
+              Your mail app should open with a message to us. Send it and we will reply about
+              payment and shipping.
+            </p>
+            <p className="mt-2 text-muted">No mail app? Write to emda.sell@gmail.com.</p>
+            <Link to="/winkel" className="mt-3 inline-block font-bold text-teal hover:text-forest">
+              ← Back to the collection
+            </Link>
           </div>
         )}
         <button
