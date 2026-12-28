@@ -163,6 +163,15 @@ function ComicList() {
                       </option>
                     ))}
                   </select>
+                  <Button asChild variant="outline" size="sm">
+                    <Link
+                      to="/admin/comics/$id"
+                      params={{ id: c.id }}
+                      aria-label={`Edit ${c.title}`}
+                    >
+                      Edit
+                    </Link>
+                  </Button>
                   <Button
                     type="button"
                     variant="outline"
