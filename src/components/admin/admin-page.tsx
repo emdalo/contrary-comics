@@ -53,6 +53,14 @@ export function AdminPage({ title, children }: { title: string; children: ReactN
                   {tab.label}
                 </Link>
               ))}
+              <a
+                href="https://cloud.umami.is"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted hover:text-ink"
+              >
+                Track traffic ↗
+              </a>
             </nav>
             <h1 className="mt-6 font-display text-3xl font-extrabold">{title}</h1>
             {children}
