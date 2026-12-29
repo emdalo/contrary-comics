@@ -35,15 +35,19 @@ export const DEFAULT_RATES: Rates = {
   "5-10 kg": { be: 620, nl: 1650, eu: 5270 },
 };
 
-/** Saved rates (JSON) over the built-in ones. Anything unreadable is ignored. */
-export function mergeRates(saved: string | null | undefined): Rates {
+/** Saved rates (JSON) over the built-in ones, one entry per weight class. */
+export function mergeRates(
+  saved: string | null | undefined,
+  weights: readonly string[] = WEIGHTS,
+): Rates {
   let own: Partial<Rates> = {};
   try {
     own = (JSON.parse(saved || "{}") ?? {}) as Partial<Rates>;
   } catch {
     // A damaged setting must not break the listing screen.
   }
-  return Object.fromEntries(WEIGHTS.map((w) => [w, { ...DEFAULT_RATES[w], ...own[w] }]));
+  const none: Rate = { be: null, nl: null, eu: null };
+  return Object.fromEntries(weights.map((w) => [w, { ...none, ...DEFAULT_RATES[w], ...own[w] }]));
 }
 
 /** 1175 becomes "11,75" and 3900 becomes "39", as typed on a Dutch-language site. */

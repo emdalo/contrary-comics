@@ -13,14 +13,20 @@ import {
   SALE_SITES,
   STATUSES,
   STATUS_LABELS,
-  WEIGHTS,
   isWebUrl,
   type ComicInput,
   type Options,
   type Status,
 } from "@/lib/comics/model";
 
-const NO_OPTIONS: Options = { format: [], publisher: [], condition: [], writer: [], artist: [] };
+const NO_OPTIONS: Options = {
+  format: [],
+  publisher: [],
+  condition: [],
+  writer: [],
+  artist: [],
+  weight: [],
+};
 
 export function ComicForm({
   id,
@@ -270,7 +276,10 @@ export function ComicForm({
             onChange={(e) => set("weight", e.target.value)}
           >
             <option value="">Choose…</option>
-            {WEIGHTS.map((w) => (
+            {(comic.weight && !options.weight.includes(comic.weight)
+              ? [...options.weight, comic.weight]
+              : options.weight
+            ).map((w) => (
               <option key={w}>{w}</option>
             ))}
           </select>

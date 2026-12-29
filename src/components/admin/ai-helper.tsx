@@ -62,7 +62,7 @@ export function AiHelper({
   }
 
   function fill() {
-    const row = parseAnswer(answer);
+    const row = parseAnswer(answer, options.weight.length ? options.weight : undefined);
     if (!row) return report("", 'No "Title:" line found in this answer. Nothing was changed.');
     onFill(row);
     setAnswer("");

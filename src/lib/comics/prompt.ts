@@ -54,7 +54,7 @@ export function fillPrompt(template: string, options: Options): string {
     FORMATS: options.format,
     PUBLISHERS: options.publisher,
     CONDITIONS: options.condition,
-    WEIGHTS,
+    WEIGHTS: options.weight?.length ? options.weight : WEIGHTS,
   };
   return template.replace(/\{\{(\w+)\}\}/g, (whole, key: string) =>
     values[key] ? values[key].join(" | ") : whole,
@@ -86,7 +86,7 @@ const NOTHING = /^(unknown|n\/a|none|-+|—|\?+)?$/i;
  * Read "Field: value" lines from a chat answer. Text around the block, markdown
  * bold and list bullets are ignored. Returns null when there is no Title line.
  */
-export function parseAnswer(answer: string): ImportRow | null {
+export function parseAnswer(answer: string, weights?: readonly string[]): ImportRow | null {
   const values = new Map<string, string>();
   let field = "";
   for (const raw of answer.split(/\r?\n/)) {
@@ -116,6 +116,7 @@ export function parseAnswer(answer: string): ImportRow | null {
   if (!values.get("Title")) return null;
   const filled = [...values].filter(([, value]) => !NOTHING.test(value.trim()));
   return (
-    parseTable([filled.map(([name]) => name), filled.map(([, value]) => value)]).rows[0] ?? null
+    parseTable([filled.map(([name]) => name), filled.map(([, value]) => value)], weights).rows[0] ??
+    null
   );
 }

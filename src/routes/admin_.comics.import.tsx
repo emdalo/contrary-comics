@@ -77,6 +77,7 @@ function annotate(rows: ImportRow[], options: Options, existing: Comic[]): Row[]
     };
     fresh("format", "format", c.format);
     fresh("publisher", "publisher", c.publisher);
+    fresh("weight", "weight class", c.weight);
     fresh("condition", "condition", c.condition);
     const key = keyOf(c);
     const double = titles.has(key);
@@ -131,12 +132,12 @@ function Importer() {
     setRows([]);
     setBusy(true);
     try {
-      const result = parseTable(await readTable(file));
+      const [options, existing] = await Promise.all([getOptions(), listComics()]);
+      const result = parseTable(await readTable(file), options.weight);
       if (result.missingTitle)
         throw new Error('The first row must contain a column called "Title".');
       if (!result.rows.length) throw new Error("No rows found below the header.");
       if (result.rows.length > 1000) throw new Error("At most 1000 rows per file.");
-      const [options, existing] = await Promise.all([getOptions(), listComics()]);
       setRows(annotate(result.rows, options, existing));
       setIgnored(result.unknownColumns);
     } catch (e) {

@@ -13,7 +13,7 @@ export const MAX_UPLOAD_MB = 50;
 
 export const WEIGHTS = ["0-1 kg", "1-2 kg", "2-5 kg", "5-10 kg"] as const;
 
-export type OptionKind = "format" | "publisher" | "condition" | "writer" | "artist";
+export type OptionKind = "format" | "publisher" | "condition" | "writer" | "artist" | "weight";
 export type Options = Record<OptionKind, string[]>;
 
 export type Media = { url: string; kind: "image" | "video" | "link" };

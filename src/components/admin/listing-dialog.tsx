@@ -13,7 +13,7 @@ import {
   parseAmount,
   type Rates,
 } from "@/lib/comics/listing";
-import { WEIGHTS, type Comic } from "@/lib/comics/model";
+import type { Comic } from "@/lib/comics/model";
 
 type Zones = Record<(typeof SHIPPING_ZONES)[number]["id"], string>;
 
@@ -81,7 +81,7 @@ export function ListingDialog({
 
   const storeWeight = () =>
     run(async () => {
-      const chosen = weight as (typeof WEIGHTS)[number];
+      const chosen = weight;
       await setWeight({ data: { id: comic.id, weight: chosen } });
       onWeight(chosen);
       setMessage("Weight saved.");
@@ -97,7 +97,7 @@ export function ListingDialog({
       if (rate.be === undefined || rate.nl === undefined || rate.eu === undefined) {
         return setMessage("Write shipping costs as numbers, such as 11,75.");
       }
-      const chosen = weight as (typeof WEIGHTS)[number];
+      const chosen = weight;
       const saved = { be: rate.be, nl: rate.nl, eu: rate.eu };
       await saveShippingRate({ data: { weight: chosen, rate: saved } });
       setRates((all) => ({ ...all, [chosen]: saved }));
@@ -209,11 +209,13 @@ export function ListingDialog({
               onChange={(e) => setWeightChoice(e.target.value)}
             >
               <option value="">Choose…</option>
-              {WEIGHTS.map((w) => (
-                <option key={w} value={w}>
-                  {w}
-                </option>
-              ))}
+              {[...new Set([...Object.keys(rates ?? {}), comic.weight].filter(Boolean))].map(
+                (w) => (
+                  <option key={w} value={w}>
+                    {w}
+                  </option>
+                ),
+              )}
             </select>
             {weight && weight !== comic.weight && (
               <Button

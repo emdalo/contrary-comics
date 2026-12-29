@@ -16,6 +16,7 @@ import { Route as OverRouteImport } from './routes/over'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as VerlanglijstRouteImport } from './routes/verlanglijst'
 import { Route as WinkelRouteImport } from './routes/winkel'
+import { Route as AdminListsRouteImport } from './routes/admin_.lists'
 import { Route as ComicIdRouteImport } from './routes/comic.$id'
 import { Route as AdminComicsIndexRouteImport } from './routes/admin_.comics.index'
 import { Route as AdminComicsIdRouteImport } from './routes/admin_.comics.$id'
@@ -57,6 +58,11 @@ const VerlanglijstRoute = VerlanglijstRouteImport.update({
 const WinkelRoute = WinkelRouteImport.update({
   id: '/winkel',
   path: '/winkel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminListsRoute = AdminListsRouteImport.update({
+  id: '/admin_/lists',
+  path: '/admin/lists',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComicIdRoute = ComicIdRouteImport.update({
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
+  '/admin/lists': typeof AdminListsRoute
   '/comic/$id': typeof ComicIdRoute
   '/admin/comics/$id': typeof AdminComicsIdRoute
   '/admin/comics/import': typeof AdminComicsImportRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
+  '/admin/lists': typeof AdminListsRoute
   '/comic/$id': typeof ComicIdRoute
   '/admin/comics/$id': typeof AdminComicsIdRoute
   '/admin/comics/import': typeof AdminComicsImportRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/verlanglijst': typeof VerlanglijstRoute
   '/winkel': typeof WinkelRoute
+  '/admin_/lists': typeof AdminListsRoute
   '/comic/$id': typeof ComicIdRoute
   '/admin_/comics/$id': typeof AdminComicsIdRoute
   '/admin_/comics/import': typeof AdminComicsImportRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/verlanglijst'
     | '/winkel'
+    | '/admin/lists'
     | '/comic/$id'
     | '/admin/comics/$id'
     | '/admin/comics/import'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/verlanglijst'
     | '/winkel'
+    | '/admin/lists'
     | '/comic/$id'
     | '/admin/comics/$id'
     | '/admin/comics/import'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/verlanglijst'
     | '/winkel'
+    | '/admin_/lists'
     | '/comic/$id'
     | '/admin_/comics/$id'
     | '/admin_/comics/import'
@@ -203,6 +215,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   VerlanglijstRoute: typeof VerlanglijstRoute
   WinkelRoute: typeof WinkelRoute
+  AdminListsRoute: typeof AdminListsRoute
   ComicIdRoute: typeof ComicIdRoute
   AdminComicsIdRoute: typeof AdminComicsIdRoute
   AdminComicsImportRoute: typeof AdminComicsImportRoute
@@ -261,6 +274,13 @@ declare module '@tanstack/react-router' {
       path: '/winkel'
       fullPath: '/winkel'
       preLoaderRoute: typeof WinkelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/lists': {
+      id: '/admin_/lists'
+      path: '/admin/lists'
+      fullPath: '/admin/lists'
+      preLoaderRoute: typeof AdminListsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/comic/$id': {
@@ -323,6 +343,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   VerlanglijstRoute: VerlanglijstRoute,
   WinkelRoute: WinkelRoute,
+  AdminListsRoute: AdminListsRoute,
   ComicIdRoute: ComicIdRoute,
   AdminComicsIdRoute: AdminComicsIdRoute,
   AdminComicsImportRoute: AdminComicsImportRoute,

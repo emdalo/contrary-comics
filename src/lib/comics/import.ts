@@ -72,19 +72,25 @@ function parseWhole(value: unknown): number | null | undefined {
   return /^\d{1,5}$/.test(text) ? Number(text) : undefined;
 }
 
-export function parseWeight(value: unknown): string | undefined {
-  const text = String(value ?? "")
-    .toLowerCase()
-    .replace(/[–—]/g, "-")
-    .replace(/kg|\s/g, "");
+/**
+ * A known weight class, a plain number of kilos that falls in one, or a new
+ * class written as a range ("10-20 kg"), which is then added to the list.
+ */
+export function parseWeight(
+  value: unknown,
+  weights: readonly string[] = WEIGHTS,
+): string | undefined {
+  const bare = (w: string) =>
+    w.toLowerCase().replace(/[–—]/g, "-").replace(/kg|\s/g, "").replace(/,/g, ".");
+  const text = bare(String(value ?? ""));
   if (!text) return "";
-  const match = WEIGHTS.find((w) => w.replace(" kg", "") === text);
+  const match = weights.find((w) => bare(w) === text);
   if (match) return match;
-  const kilos = Number(text.replace(",", "."));
-  if (!(kilos > 0 && kilos <= 10)) return undefined;
-  if (kilos <= 1) return "0-1 kg";
-  if (kilos <= 2) return "1-2 kg";
-  return kilos <= 5 ? "2-5 kg" : "5-10 kg";
+  if (/^\d{1,3}(\.\d+)?-\d{1,3}(\.\d+)?$/.test(text)) return `${text} kg`;
+  const kilos = Number(text);
+  if (!(kilos > 0)) return undefined;
+  const upper = (w: string) => Number(bare(w).split("-")[1]);
+  return [...weights].sort((a, b) => upper(a) - upper(b)).find((w) => kilos <= upper(w));
 }
 
 /** Several names, tags or links in one cell are separated by ";" or a line break. */
@@ -96,7 +102,7 @@ export function splitList(value: unknown): string[] {
 }
 
 /** `table[0]` is the header row. */
-export function parseTable(table: unknown[][]): ImportResult {
+export function parseTable(table: unknown[][], weights?: readonly string[]): ImportResult {
   const header = (table[0] ?? []).map((h) => String(h ?? "").trim());
   const index = new Map<Column, number>();
   const unknownColumns: string[] = [];
@@ -167,7 +173,7 @@ export function parseTable(table: unknown[][]): ImportResult {
         status: check<Status>(status, "Status", "available"),
         priceCents: check(parsePrice(get("Price EUR")), "Price EUR", null),
         pages: check(parseWhole(get("Pages")), "Pages", null),
-        weight: check(parseWeight(get("Weight")), "Weight", ""),
+        weight: check(parseWeight(get("Weight"), weights), "Weight", ""),
         tags: splitList(get("Tags")),
         descriptionHtml: textToHtml(text("Description")),
         media: links.map((url) => ({ url, kind: mediaKind(url) })),

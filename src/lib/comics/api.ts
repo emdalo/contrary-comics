@@ -1,16 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { adminMiddleware } from "@/lib/auth/admin-middleware";
-import { mergeRates } from "./listing";
+import { mergeRates, type Rates } from "./listing";
 import {
   STATUSES,
-  WEIGHTS,
   publicLink,
   type Comic,
   type ComicInput,
   type OptionKind,
   type Options,
 } from "./model";
+import { countUse, OPTION_KINDS } from "./lists";
 
 /** Every function here is admin-only: the check runs on the server, for each call. */
 
@@ -70,8 +70,16 @@ async function readOptions(): Promise<Options> {
   const sql = await db();
   const rows = await sql<{ kind: OptionKind; value: string }>`
     select "kind", "value" from "comic_option" order by "sort", lower("value")`;
-  const options: Options = { format: [], publisher: [], condition: [], writer: [], artist: [] };
+  const options: Options = {
+    format: [],
+    publisher: [],
+    condition: [],
+    writer: [],
+    artist: [],
+    weight: [],
+  };
   for (const row of rows) options[row.kind].push(row.value);
+  options.weight.sort((a, b) => parseFloat(a) - parseFloat(b));
   return options;
 }
 
@@ -83,6 +91,7 @@ async function prepare(comics: ComicInput[]): Promise<(ComicInput & { id: string
     { kind: "format", value: c.format },
     { kind: "publisher", value: c.publisher },
     { kind: "condition", value: c.condition },
+    { kind: "weight", value: c.weight },
     ...c.writers.map((value) => ({ kind: "writer", value })),
     ...c.artists.map((value) => ({ kind: "artist", value })),
   ]);
@@ -104,6 +113,7 @@ async function prepare(comics: ComicInput[]): Promise<(ComicInput & { id: string
     format: known("format", c.format),
     publisher: known("publisher", c.publisher),
     condition: known("condition", c.condition),
+    weight: known("weight", c.weight),
     writers: c.writers.map((v) => known("writer", v)),
     artists: c.artists.map((v) => known("artist", v)),
   }));
@@ -244,7 +254,7 @@ export const setStatus = createServerFn({ method: "POST" })
 
 export const setWeight = createServerFn({ method: "POST" })
   .middleware([adminMiddleware])
-  .validator(idSchema.extend({ weight: z.enum(WEIGHTS) }))
+  .validator(idSchema.extend({ weight: name.min(1) }))
   .handler(async ({ data }) => {
     const sql = await db();
     await sql`update "comic" set "weight" = ${data.weight}, "updatedAt" = now() where "id" = ${data.id}`;
@@ -253,29 +263,132 @@ export const setWeight = createServerFn({ method: "POST" })
 const RATES_KEY = "shipping-rates";
 const cents = z.number().int().min(0).max(999_999).nullable();
 
+async function savedRates() {
+  const sql = await db();
+  const rows = await sql<{ value: string }>`
+    select "value" from "app_setting" where "key" = ${RATES_KEY}`;
+  return rows[0]?.value;
+}
+
+async function writeRates(rates: Rates) {
+  const sql = await db();
+  const value = JSON.stringify(rates);
+  await sql`
+    insert into "app_setting" ("key", "value") values (${RATES_KEY}, ${value})
+    on conflict ("key") do update set "value" = excluded."value", "updatedAt" = now()`;
+}
+
+async function readRates() {
+  const { weight } = await readOptions();
+  return mergeRates(await savedRates(), weight);
+}
+
 export const getShippingRates = createServerFn({ method: "GET" })
   .middleware([adminMiddleware])
-  .handler(async () => {
-    const sql = await db();
-    const rows = await sql<{ value: string }>`
-      select "value" from "app_setting" where "key" = ${RATES_KEY}`;
-    return mergeRates(rows[0]?.value);
-  });
+  .handler(() => readRates());
 
 /** Saves the three rates of one weight class. */
 export const saveShippingRate = createServerFn({ method: "POST" })
   .middleware([adminMiddleware])
-  .validator(
-    z.object({ weight: z.enum(WEIGHTS), rate: z.object({ be: cents, nl: cents, eu: cents }) }),
-  )
+  .validator(z.object({ weight: name.min(1), rate: z.object({ be: cents, nl: cents, eu: cents }) }))
+  .handler(async ({ data }) => {
+    await writeRates({ ...(await readRates()), [data.weight]: data.rate });
+  });
+
+/** Every list value with the number of comics that use it. */
+export const getLists = createServerFn({ method: "GET" })
+  .middleware([adminMiddleware])
+  .handler(async () => {
+    const sql = await db();
+    const options = await readOptions();
+    const comics = await sql.query<Comic>(`select ${columns} from "comic"`);
+    return {
+      lists: countUse(options, comics),
+      rates: mergeRates(await savedRates(), options.weight),
+    };
+  });
+
+const optionSchema = z.object({
+  kind: z.enum(OPTION_KINDS),
+  value: name.min(1),
+});
+
+const checkWeight = (kind: OptionKind, value: string) => {
+  if (kind === "weight" && !/^\d{1,3}([.,]\d+)?-\d{1,3}([.,]\d+)? kg$/.test(value)) {
+    throw new Error('Write a weight class like "10-20 kg".');
+  }
+};
+
+export const addOption = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(optionSchema)
+  .handler(async ({ data }) => {
+    checkWeight(data.kind, data.value);
+    const sql = await db();
+    await sql`insert into "comic_option" ("kind", "value") values (${data.kind}, ${data.value})
+      on conflict do nothing`;
+  });
+
+/** Renames a value on every comic. Renaming to an existing value merges the two. */
+export const renameOption = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(optionSchema.extend({ to: name.min(1) }))
+  .handler(async ({ data }) => {
+    const { kind, value: from } = data;
+    checkWeight(kind, data.to);
+    const sql = await db();
+    const same = from.toLowerCase() === data.to.toLowerCase();
+    const existing = same
+      ? undefined
+      : (await readOptions())[kind].find((o) => o.toLowerCase() === data.to.toLowerCase());
+    const to = existing ?? data.to;
+    // The column name comes from a fixed list, never from the visitor.
+    if (kind === "writer" || kind === "artist") {
+      const column = kind === "writer" ? '"writers"' : '"artists"';
+      await sql.query(
+        `update "comic" set ${column} = (
+           select coalesce(jsonb_agg(v order by ord), '[]') from (
+             select case when lower(e.value) = lower($1) then $2::text else e.value end as v,
+                    min(e.ord) as ord
+             from jsonb_array_elements_text(${column}) with ordinality as e(value, ord)
+             group by 1) x
+         ), "updatedAt" = now()
+         where exists (select 1 from jsonb_array_elements_text(${column}) w(value)
+                       where lower(w.value) = lower($1))`,
+        [from, to],
+      );
+    } else {
+      await sql.query(
+        `update "comic" set "${kind}" = $2, "updatedAt" = now() where lower("${kind}") = lower($1)`,
+        [from, to],
+      );
+    }
+    const rates = kind === "weight" ? await readRates() : undefined;
+    if (existing) {
+      await sql`delete from "comic_option" where "kind" = ${kind} and lower("value") = lower(${from})`;
+    } else {
+      await sql`update "comic_option" set "value" = ${to}
+        where "kind" = ${kind} and lower("value") = lower(${from})`;
+    }
+    if (rates) {
+      if (!existing) rates[to] = rates[from];
+      if (from !== to) delete rates[from];
+      await writeRates(rates);
+    }
+  });
+
+/** Only values that no comic uses can be removed. */
+export const deleteOption = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(optionSchema)
   .handler(async ({ data }) => {
     const sql = await db();
-    const rows = await sql<{ value: string }>`
-      select "value" from "app_setting" where "key" = ${RATES_KEY}`;
-    const value = JSON.stringify({ ...mergeRates(rows[0]?.value), [data.weight]: data.rate });
-    await sql`
-      insert into "app_setting" ("key", "value") values (${RATES_KEY}, ${value})
-      on conflict ("key") do update set "value" = excluded."value", "updatedAt" = now()`;
+    const comics = await sql.query<Comic>(`select ${columns} from "comic"`);
+    const used = countUse(await readOptions(), comics)[data.kind].find(
+      (o) => o.value === data.value,
+    )?.used;
+    if (used) throw new Error(`Still used by ${used} comic(s). Rename or change those first.`);
+    await sql`delete from "comic_option" where "kind" = ${data.kind} and "value" = ${data.value}`;
   });
 
 export const deleteComic = createServerFn({ method: "POST" })
